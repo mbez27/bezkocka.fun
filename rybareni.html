@@ -15,19 +15,24 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
+            min-height: 100dvh;
             background-color: #2c3e50;
             font-family: Arial, sans-serif;
             color: white;
             user-select: none;
+            -webkit-user-select: none;
+            overscroll-behavior: none;
         }
         #game-info {
             display: flex;
-            gap: 20px;
+            gap: 8px 20px;
             font-size: 20px;
             margin-bottom: 10px;
             text-align: center;
             flex-wrap: wrap;
             justify-content: center;
+            max-width: 800px;
+            width: 100%;
         }
         .time-low {
             color: #ff6b6b;
@@ -47,34 +52,36 @@
             box-shadow: 0 10px 20px rgba(0,0,0,0.5);
             cursor: crosshair;
             background: linear-gradient(to bottom, #87CEEB 0%, #87CEEB 25%, #1E90FF 25%, #00008B 100%);
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
         }
         #game-over-overlay {
             position: absolute;
             inset: 0;
-            background: rgba(20, 30, 48, 0.85);
+            background: rgba(20, 30, 48, 0.88);
             border-radius: 10px;
             display: none;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             text-align: center;
-            padding: 20px;
+            padding: 12px;
         }
         #game-over-overlay.active {
             display: flex;
         }
         #game-over-overlay h2 {
-            margin: 0 0 10px 0;
-            font-size: 36px;
+            margin: 0 0 clamp(6px, 2vw, 10px) 0;
+            font-size: clamp(20px, 6vw, 36px);
             color: #FFD700;
         }
         #game-over-overlay p {
-            margin: 0 0 24px 0;
-            font-size: 22px;
+            margin: 0 0 clamp(10px, 3vw, 24px) 0;
+            font-size: clamp(13px, 3.8vw, 22px);
         }
         #restart-btn {
-            padding: 12px 28px;
-            font-size: 18px;
+            padding: clamp(8px, 2.2vw, 12px) clamp(18px, 5vw, 28px);
+            font-size: clamp(14px, 3.8vw, 18px);
             font-weight: bold;
             color: #2c3e50;
             background-color: #FFD700;
@@ -82,16 +89,38 @@
             border-radius: 8px;
             cursor: pointer;
             transition: transform 0.1s, background-color 0.2s;
+            -webkit-tap-highlight-color: transparent;
         }
         #restart-btn:hover {
             background-color: #ffdf33;
             transform: scale(1.05);
+        }
+        #restart-btn:active {
+            transform: scale(0.97);
         }
         .instructions {
             margin-top: 10px;
             font-size: 14px;
             color: #bdc3c7;
             text-align: center;
+            max-width: 800px;
+            line-height: 1.4;
+        }
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+            #game-info {
+                font-size: 16px;
+            }
+            #game-info .status-wrap {
+                flex-basis: 100%;
+                min-height: 1.3em;
+                font-size: 15px;
+            }
+            .instructions {
+                font-size: 13px;
+            }
         }
     </style>
 </head>
@@ -100,7 +129,7 @@
     <div id="game-info">
         <div>Skóre: <span id="score">0</span></div>
         <div>Čas: <span id="timer">60</span> s</div>
-        <div>Stav: <span id="status">Klikni pro nahození!</span></div>
+        <div class="status-wrap">Stav: <span id="status">Připraveno k nahození!</span></div>
     </div>
 
     <div id="game-container">
@@ -114,7 +143,8 @@
     </div>
 
     <div class="instructions">
-        Ovládání: Pohybuj myší pro posun prutu. Kliknutím myši (nebo mezerníkem) nahodíš / vytáhneš háček.
+        <strong>PC:</strong> Posun myší zamíří, kliknutí nebo mezerník nahodí / vytáhne.<br>
+        <strong>Mobil:</strong> Táhni prstem a pusť pro nahození (nebo jen ťukni). Dalším ťuknutím vytáhneš.
     </div>
 
 <script>
@@ -127,12 +157,16 @@
     const finalScoreEl = document.getElementById('final-score');
     const restartBtn = document.getElementById('restart-btn');
 
-    const GAME_DURATION = 60; // délka hry v sekundách
+    const GAME_DURATION = 60;
     let score = 0;
     let timeLeft = GAME_DURATION;
     let timerInterval = null;
     let gameStarted = false;
     let gameOver = false;
+
+    let isTouchAiming = false;
+    let activePointerId = null;
+    let lastTime = 0;
 
     const waterLevel = canvas.height * 0.25;
 
@@ -165,14 +199,14 @@
             this.points = Math.round(50 - this.size);
         }
 
-        update() {
+        update(dt) {
             if (this.caught) {
                 this.x = rod.hookX;
                 this.y = rod.hookY;
                 return;
             }
 
-            this.x += this.speed;
+            this.x += this.speed * dt;
 
             if ((this.direction === 1 && this.x > canvas.width + 60) ||
                 (this.direction === -1 && this.x < -60)) {
@@ -245,6 +279,8 @@
         clearInterval(timerInterval);
         timerInterval = null;
         gameOver = true;
+        isTouchAiming = false;
+        activePointerId = null;
         statusEl.textContent = "Čas vypršel!";
         finalScoreEl.textContent = score;
         gameOverOverlay.classList.add('active');
@@ -257,11 +293,13 @@
         timeLeft = GAME_DURATION;
         gameStarted = false;
         gameOver = false;
+        isTouchAiming = false;
+        activePointerId = null;
 
         scoreEl.textContent = score;
         timerEl.textContent = timeLeft;
         timerEl.classList.remove('time-low');
-        statusEl.textContent = "Klikni pro nahození!";
+        statusEl.textContent = "Připraveno k nahození!";
         gameOverOverlay.classList.remove('active');
 
         rod.x = canvas.width / 2;
@@ -273,16 +311,15 @@
         initFishes();
     }
 
-    // Ovládání myší (přepočet souřadnic pro responzivní canvas)
-    canvas.addEventListener('mousemove', (e) => {
-        if (gameOver || rod.state !== 'idle') return;
+    function getCanvasX(e) {
         const rect = canvas.getBoundingClientRect();
-        const scaleX = canvas.width / rect.width;
-        rod.x = (e.clientX - rect.left) * scaleX;
-        if (rod.x < 20) rod.x = 20;
-        if (rod.x > canvas.width - 20) rod.x = canvas.width - 20;
-        rod.hookX = rod.x;
-    });
+        const innerWidth = canvas.clientWidth || rect.width;
+        const scaleX = canvas.width / innerWidth;
+        let x = (e.clientX - rect.left - canvas.clientLeft) * scaleX;
+        if (x < 20) x = 20;
+        if (x > canvas.width - 20) x = canvas.width - 20;
+        return x;
+    }
 
     function triggerAction() {
         if (gameOver) return;
@@ -297,20 +334,70 @@
         }
     }
 
-    canvas.addEventListener('mousedown', triggerAction);
+    // Jednotné ovládání pro myš i dotyk (Pointer Events)
+    canvas.addEventListener('pointerdown', (e) => {
+        if (gameOver) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+        e.preventDefault();
+
+        if (e.pointerType === 'mouse') {
+            triggerAction();
+            return;
+        }
+
+        // Dotyk / stylus: podrž a posouvej pro zamíření, puštěním nahodíš
+        if (rod.state === 'idle') {
+            isTouchAiming = true;
+            activePointerId = e.pointerId;
+            rod.x = getCanvasX(e);
+            rod.hookX = rod.x;
+            statusEl.textContent = "Míříš... pusť prst pro nahození!";
+            if (canvas.setPointerCapture) {
+                canvas.setPointerCapture(e.pointerId);
+            }
+        } else if (rod.state === 'dropping') {
+            triggerAction();
+        }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+        if (gameOver || rod.state !== 'idle') return;
+
+        if (e.pointerType === 'mouse') {
+            rod.x = getCanvasX(e);
+            rod.hookX = rod.x;
+        } else if (isTouchAiming && e.pointerId === activePointerId) {
+            rod.x = getCanvasX(e);
+            rod.hookX = rod.x;
+        }
+    });
+
+    function finishTouchAim(e, shouldCast) {
+        if (!isTouchAiming || e.pointerId !== activePointerId) return;
+        isTouchAiming = false;
+        activePointerId = null;
+        if (shouldCast && !gameOver && rod.state === 'idle') {
+            triggerAction();
+        }
+    }
+
+    canvas.addEventListener('pointerup', (e) => finishTouchAim(e, true));
+    canvas.addEventListener('pointercancel', (e) => finishTouchAim(e, false));
+
     window.addEventListener('keydown', (e) => {
-        if (e.code === 'Space') {
+        if (e.code === 'Space' && !e.repeat) {
             e.preventDefault();
             triggerAction();
         }
     });
     restartBtn.addEventListener('click', restartGame);
 
-    function update() {
+    function update(dt) {
         if (gameOver) return;
 
         if (rod.state === 'dropping') {
-            rod.hookY += rod.speed;
+            rod.hookY += rod.speed * dt;
             if (rod.hookY >= canvas.height - 20) {
                 rod.state = 'reeling';
             }
@@ -332,7 +419,7 @@
             }
 
         } else if (rod.state === 'reeling') {
-            rod.hookY -= rod.speed * (rod.caughtFish ? 0.8 : 1.5);
+            rod.hookY -= rod.speed * (rod.caughtFish ? 0.8 : 1.5) * dt;
 
             if (rod.hookY <= 80) {
                 rod.hookY = 80;
@@ -351,7 +438,7 @@
         }
 
         for (let fish of fishes) {
-            fish.update();
+            fish.update(dt);
         }
     }
 
@@ -401,14 +488,18 @@
         ctx.stroke();
     }
 
-    function gameLoop() {
-        update();
+    function gameLoop(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = Math.min((timestamp - lastTime) / (1000 / 60), 2);
+        lastTime = timestamp;
+
+        update(dt);
         draw();
         requestAnimationFrame(gameLoop);
     }
 
     initFishes();
-    gameLoop();
+    requestAnimationFrame(gameLoop);
 </script>
 
 </body>
