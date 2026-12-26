@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="cs">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,9 +9,11 @@
         * {
             box-sizing: border-box;
         }
+
         body {
             margin: 0;
             min-height: 100vh;
+            min-height: 100dvh;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -18,9 +21,198 @@
             background: linear-gradient(180deg, #87CEEB 0%, #c8ecff 55%, #f6e7c8 55%, #e6d2a8 100%);
             font-family: 'Segoe UI', Arial, sans-serif;
             color: #2c3e50;
-            padding: 20px;
+            padding: 68px 20px 20px;
             text-align: center;
         }
+
+        /* Tlačítko menu vlevo nahoře */
+        .menu-toggle {
+            position: fixed;
+            top: 14px;
+            left: 14px;
+            z-index: 1000;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border: 2px solid #fff;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.9);
+            color: #1a3a5f;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(26, 58, 95, 0.18);
+            backdrop-filter: blur(4px);
+            transition: transform 0.15s ease, background-color 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .menu-toggle:hover {
+            background: #fff;
+            transform: translateY(-1px);
+        }
+
+        .menu-toggle svg {
+            width: 20px;
+            height: 20px;
+            display: block;
+        }
+
+        /* Pozadí a vysouvací panel menu */
+        .menu-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 1001;
+            background: rgba(26, 58, 95, 0.35);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+        }
+
+        .menu-backdrop.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .games-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1002;
+            width: min(290px, 82vw);
+            height: 100vh;
+            height: 100dvh;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            text-align: left;
+            background: #fffdf8;
+            box-shadow: 6px 0 24px rgba(0, 0, 0, 0.2);
+            transform: translateX(-100%);
+            visibility: hidden;
+            transition: transform 0.25s ease, visibility 0.25s ease;
+            overflow-y: auto;
+        }
+
+        .games-menu.open {
+            transform: translateX(0);
+            visibility: visible;
+        }
+
+        .menu-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 12px;
+            margin-bottom: 4px;
+            border-bottom: 2px solid #f0e4cc;
+        }
+
+        .menu-brand {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #1a3a5f;
+        }
+
+        .menu-close {
+            width: 36px;
+            height: 36px;
+            border: none;
+            border-radius: 50%;
+            background: #f2ebe0;
+            color: #1a3a5f;
+            font-size: 1.5rem;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .menu-close:hover {
+            background: #e6dac6;
+        }
+
+        .menu-section-title {
+            margin: 10px 4px 2px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #7a6a52;
+        }
+
+        .menu-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .menu-link,
+        .menu-soon {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .menu-link {
+            color: #1a3a5f;
+            background: #f5f9fc;
+            border: 1px solid #d9eaf5;
+            transition: background-color 0.15s ease, transform 0.15s ease;
+        }
+
+        .menu-link:hover {
+            background: #e5f3fc;
+            transform: translateX(2px);
+        }
+
+        .menu-link.active {
+            background: #fff0e5;
+            color: #c7470b;
+            border-color: #f6b289;
+            border-left: 5px solid #e55b17;
+        }
+
+        .menu-soon {
+            color: #8a7f70;
+            background: #f7f4ee;
+            border: 1.5px dashed #d6cbb8;
+            cursor: default;
+        }
+
+        .menu-badge {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: #e8e0d2;
+            color: #6b5e4b;
+            flex-shrink: 0;
+        }
+
+        .menu-footer {
+            margin-top: auto;
+            padding-top: 14px;
+            border-top: 1px solid #f0e4cc;
+            font-size: 0.85rem;
+            color: #7a6a52;
+        }
+
         header h1 {
             margin: 0 0 8px 0;
             font-size: clamp(2.2rem, 5vw, 3.5rem);
@@ -28,11 +220,13 @@
             text-shadow: 0 2px 0 rgba(255, 255, 255, 0.7);
             letter-spacing: 1px;
         }
+
         header p {
             margin: 0 0 20px 0;
             font-size: 1.15rem;
             color: #355070;
         }
+
         .stage {
             width: 100%;
             max-width: 560px;
@@ -40,15 +234,18 @@
             flex-direction: column;
             align-items: center;
         }
+
         .scene-wrapper {
             position: relative;
             width: 100%;
         }
+
         .scene-svg {
             width: 100%;
             height: auto;
             display: block;
         }
+
         .play-btn {
             position: absolute;
             z-index: 2;
@@ -73,14 +270,16 @@
             cursor: pointer;
             transition: transform 0.15s ease, box-shadow 0.15s ease;
         }
+
         .play-btn:hover {
             transform: translate(-50%, -52%) scale(1.03);
             box-shadow: 0 11px 22px rgba(0, 0, 0, 0.3);
         }
+
         .play-btn:active {
             transform: translate(-50%, -48%) scale(0.99);
         }
-        /* Překryvná vrstva packy se stejným viewBox jako kočička */
+
         .paw-layer {
             position: absolute;
             inset: 0;
@@ -90,14 +289,17 @@
             pointer-events: none;
             transition: transform 0.15s ease;
         }
-        .play-btn:active + .paw-layer {
+
+        .play-btn:active+.paw-layer {
             transform: translateY(1.5px);
         }
+
         .hint {
             margin-top: 12px;
             font-size: 0.95rem;
             color: #5c4b32;
         }
+
         footer {
             margin-top: 22px;
             font-size: 0.9rem;
@@ -105,7 +307,59 @@
         }
     </style>
 </head>
+
 <body>
+
+    <!-- Tlačítko menu vlevo nahoře -->
+    <button class="menu-toggle" id="menuToggle" type="button" aria-label="Otevřít menu her" aria-expanded="false"
+        aria-controls="gamesMenu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+            aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+        <span>Hry</span>
+    </button>
+
+    <!-- Pozadí za otevřeným menu -->
+    <div class="menu-backdrop" id="menuBackdrop"></div>
+
+    <!-- Vysouvací menu -->
+    <nav class="games-menu" id="gamesMenu" aria-label="Menu her" aria-hidden="true">
+        <div class="menu-header">
+            <span class="menu-brand">bezkocka.fun</span>
+            <button class="menu-close" id="menuClose" type="button" aria-label="Zavřít menu">&times;</button>
+        </div>
+
+        <ul class="menu-list">
+            <li><a href="index.html" class="menu-link active"><span>🏠 Úvod</span></a></li>
+        </ul>
+
+        <div class="menu-section-title">Hry</div>
+        <ul class="menu-list">
+            <li><a href="rybareni.html" class="menu-link"><span>🎣 Chytit rybu</span></a></li>
+
+            <!-- Pro novou hru zkopíruj tento řádek a uprav odkaz i název:
+            <li><a href="nazev-hry.html" class="menu-link"><span>🎮 Název hry</span></a></li>
+            -->
+
+            <li>
+                <div class="menu-soon" aria-disabled="true">
+                    <span>🐾 Další hra</span>
+                    <span class="menu-badge">Brzy</span>
+                </div>
+            </li>
+            <li>
+                <div class="menu-soon" aria-disabled="true">
+                    <span>🐾 Další hra</span>
+                    <span class="menu-badge">Brzy</span>
+                </div>
+            </li>
+        </ul>
+
+        <div class="menu-footer">© 2026 bezkocka.fun</div>
+    </nav>
 
     <header>
         <h1>bezkocka.fun</h1>
@@ -115,135 +369,131 @@
     <main class="stage">
         <div class="scene-wrapper">
             <!-- Vrstva 1: Kočička a miska s rybími kostmi -->
-            <svg class="scene-svg" viewBox="0 0 560 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kočička vedle misky s rybími kostmi">
-                <!-- Stíny na podlaze -->
-                <ellipse cx="210" cy="292" rx="106" ry="16" fill="rgba(0,0,0,0.12)"/>
-                <ellipse cx="453" cy="295" rx="70" ry="13" fill="rgba(0,0,0,0.12)"/>
+            <svg class="scene-svg" viewBox="0 0 560 320" xmlns="http://www.w3.org/2000/svg" role="img"
+                aria-label="Kočička vedle misky s rybími kostmi">
+                <ellipse cx="210" cy="292" rx="106" ry="16" fill="rgba(0,0,0,0.12)" />
+                <ellipse cx="453" cy="295" rx="70" ry="13" fill="rgba(0,0,0,0.12)" />
 
                 <!-- KOČIČKA -->
                 <g transform="translate(105, 25)">
-                    <!-- Ocas -->
-                    <path d="M 35 230 C -25 225, -20 140, 22 155" fill="none" stroke="#f29f4b" stroke-width="20" stroke-linecap="round"/>
-                    <path d="M 35 230 C -25 225, -20 140, 22 155" fill="none" stroke="#d97d29" stroke-width="4" stroke-dasharray="10 12" stroke-linecap="round"/>
+                    <path d="M 35 230 C -25 225, -20 140, 22 155" fill="none" stroke="#f29f4b" stroke-width="20"
+                        stroke-linecap="round" />
+                    <path d="M 35 230 C -25 225, -20 140, 22 155" fill="none" stroke="#d97d29" stroke-width="4"
+                        stroke-dasharray="10 12" stroke-linecap="round" />
 
-                    <!-- Tělo -->
-                    <ellipse cx="105" cy="195" rx="72" ry="74" fill="#f29f4b"/>
-                    <!-- Bříško -->
-                    <ellipse cx="110" cy="208" rx="40" ry="44" fill="#fff3e0"/>
+                    <ellipse cx="105" cy="195" rx="72" ry="74" fill="#f29f4b" />
+                    <ellipse cx="110" cy="208" rx="40" ry="44" fill="#fff3e0" />
 
-                    <!-- Levá packa -->
-                    <ellipse cx="66" cy="256" rx="22" ry="14" fill="#fff3e0"/>
-                    <ellipse cx="66" cy="256" rx="22" ry="14" fill="none" stroke="#d97d29" stroke-width="2"/>
+                    <ellipse cx="66" cy="256" rx="22" ry="14" fill="#fff3e0" />
+                    <ellipse cx="66" cy="256" rx="22" ry="14" fill="none" stroke="#d97d29" stroke-width="2" />
 
-                    <!-- Hlava -->
-                    <circle cx="105" cy="100" r="56" fill="#f29f4b"/>
+                    <circle cx="105" cy="100" r="56" fill="#f29f4b" />
 
-                    <!-- Uši -->
-                    <polygon points="58,68 48,18 92,50" fill="#f29f4b"/>
-                    <polygon points="62,62 56,28 84,52" fill="#f7b7b7"/>
-                    <polygon points="152,68 162,18 118,50" fill="#f29f4b"/>
-                    <polygon points="148,62 154,28 126,52" fill="#f7b7b7"/>
+                    <polygon points="58,68 48,18 92,50" fill="#f29f4b" />
+                    <polygon points="62,62 56,28 84,52" fill="#f7b7b7" />
+                    <polygon points="152,68 162,18 118,50" fill="#f29f4b" />
+                    <polygon points="148,62 154,28 126,52" fill="#f7b7b7" />
 
-                    <!-- Pruhy na čele -->
-                    <path d="M 93 52 Q 105 64 117 52" fill="none" stroke="#c96f1d" stroke-width="4" stroke-linecap="round"/>
-                    <path d="M 98 64 Q 105 70 112 64" fill="none" stroke="#c96f1d" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M 93 52 Q 105 64 117 52" fill="none" stroke="#c96f1d" stroke-width="4"
+                        stroke-linecap="round" />
+                    <path d="M 98 64 Q 105 70 112 64" fill="none" stroke="#c96f1d" stroke-width="3"
+                        stroke-linecap="round" />
 
-                    <!-- Oči -->
-                    <circle cx="84" cy="96" r="10" fill="#2c3e50"/>
-                    <circle cx="126" cy="96" r="10" fill="#2c3e50"/>
-                    <circle cx="87" cy="92" r="3.5" fill="#fff"/>
-                    <circle cx="129" cy="92" r="3.5" fill="#fff"/>
+                    <circle cx="84" cy="96" r="10" fill="#2c3e50" />
+                    <circle cx="126" cy="96" r="10" fill="#2c3e50" />
+                    <circle cx="87" cy="92" r="3.5" fill="#fff" />
+                    <circle cx="129" cy="92" r="3.5" fill="#fff" />
 
-                    <!-- Tvářičky -->
-                    <ellipse cx="68" cy="112" rx="9" ry="5" fill="#f7a8a8" opacity="0.7"/>
-                    <ellipse cx="142" cy="112" rx="9" ry="5" fill="#f7a8a8" opacity="0.7"/>
+                    <ellipse cx="68" cy="112" rx="9" ry="5" fill="#f7a8a8" opacity="0.7" />
+                    <ellipse cx="142" cy="112" rx="9" ry="5" fill="#f7a8a8" opacity="0.7" />
 
-                    <!-- Čumáček a tlamička -->
-                    <polygon points="99,108 111,108 105,116" fill="#e86f7c"/>
-                    <path d="M 105 116 Q 97 126 89 119 M 105 116 Q 113 126 121 119" fill="none" stroke="#4a3728" stroke-width="2.5" stroke-linecap="round"/>
+                    <polygon points="99,108 111,108 105,116" fill="#e86f7c" />
+                    <path d="M 105 116 Q 97 126 89 119 M 105 116 Q 113 126 121 119" fill="none" stroke="#4a3728"
+                        stroke-width="2.5" stroke-linecap="round" />
 
-                    <!-- Fousky -->
-                    <line x1="65" y1="108" x2="32" y2="102" stroke="#4a3728" stroke-width="2" stroke-linecap="round"/>
-                    <line x1="65" y1="115" x2="30" y2="117" stroke="#4a3728" stroke-width="2" stroke-linecap="round"/>
-                    <line x1="145" y1="108" x2="178" y2="102" stroke="#4a3728" stroke-width="2" stroke-linecap="round"/>
-                    <line x1="145" y1="115" x2="180" y2="117" stroke="#4a3728" stroke-width="2" stroke-linecap="round"/>
+                    <line x1="65" y1="108" x2="32" y2="102" stroke="#4a3728" stroke-width="2" stroke-linecap="round" />
+                    <line x1="65" y1="115" x2="30" y2="117" stroke="#4a3728" stroke-width="2" stroke-linecap="round" />
+                    <line x1="145" y1="108" x2="178" y2="102" stroke="#4a3728" stroke-width="2"
+                        stroke-linecap="round" />
+                    <line x1="145" y1="115" x2="180" y2="117" stroke="#4a3728" stroke-width="2"
+                        stroke-linecap="round" />
                 </g>
 
                 <!-- MISKA S RYBÍMI KOSTMI -->
                 <g transform="translate(388, 210)">
-                    <!-- Tmavý vnitřek misky -->
-                    <ellipse cx="65" cy="40" rx="58" ry="12" fill="#8e241a"/>
+                    <ellipse cx="65" cy="40" rx="58" ry="12" fill="#8e241a" />
 
-                    <!-- Rybí kostra 1 -->
                     <g transform="translate(10, 6) rotate(-14)">
-                        <line x1="18" y1="16" x2="74" y2="16" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round"/>
-                        <line x1="33" y1="5" x2="33" y2="27" stroke="#ffffff" stroke-width="3.8" stroke-linecap="round"/>
-                        <line x1="46" y1="6" x2="46" y2="26" stroke="#ffffff" stroke-width="3.8" stroke-linecap="round"/>
-                        <line x1="59" y1="7" x2="59" y2="25" stroke="#ffffff" stroke-width="3.8" stroke-linecap="round"/>
-                        <path d="M 22 4 C 3 6, 3 26, 22 28 L 22 4 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
-                        <circle cx="15" cy="14" r="2.3" fill="#2c3e50"/>
-                        <polygon points="72,16 89,5 84,16 89,27" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+                        <line x1="18" y1="16" x2="74" y2="16" stroke="#ffffff" stroke-width="5.5"
+                            stroke-linecap="round" />
+                        <line x1="33" y1="5" x2="33" y2="27" stroke="#ffffff" stroke-width="3.8"
+                            stroke-linecap="round" />
+                        <line x1="46" y1="6" x2="46" y2="26" stroke="#ffffff" stroke-width="3.8"
+                            stroke-linecap="round" />
+                        <line x1="59" y1="7" x2="59" y2="25" stroke="#ffffff" stroke-width="3.8"
+                            stroke-linecap="round" />
+                        <path d="M 22 4 C 3 6, 3 26, 22 28 L 22 4 Z" fill="#ffffff" stroke="#cbd5e1"
+                            stroke-width="1.5" />
+                        <circle cx="15" cy="14" r="2.3" fill="#2c3e50" />
+                        <polygon points="72,16 89,5 84,16 89,27" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
                     </g>
 
-                    <!-- Rybí kostra 2 -->
                     <g transform="translate(46, 0) rotate(18) scale(0.82)">
-                        <line x1="18" y1="16" x2="68" y2="16" stroke="#f8fafc" stroke-width="5" stroke-linecap="round"/>
-                        <line x1="33" y1="6" x2="33" y2="26" stroke="#f8fafc" stroke-width="3.5" stroke-linecap="round"/>
-                        <line x1="46" y1="7" x2="46" y2="25" stroke="#f8fafc" stroke-width="3.5" stroke-linecap="round"/>
-                        <path d="M 22 4 C 4 6, 4 26, 22 28 L 22 4 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
-                        <circle cx="15" cy="14" r="2.2" fill="#2c3e50"/>
-                        <polygon points="66,16 82,6 78,16 82,26" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+                        <line x1="18" y1="16" x2="68" y2="16" stroke="#f8fafc" stroke-width="5"
+                            stroke-linecap="round" />
+                        <line x1="33" y1="6" x2="33" y2="26" stroke="#f8fafc" stroke-width="3.5"
+                            stroke-linecap="round" />
+                        <line x1="46" y1="7" x2="46" y2="25" stroke="#f8fafc" stroke-width="3.5"
+                            stroke-linecap="round" />
+                        <path d="M 22 4 C 4 6, 4 26, 22 28 L 22 4 Z" fill="#f8fafc" stroke="#cbd5e1"
+                            stroke-width="1.5" />
+                        <circle cx="15" cy="14" r="2.2" fill="#2c3e50" />
+                        <polygon points="66,16 82,6 78,16 82,26" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
                     </g>
 
-                    <!-- Tělo misky -->
-                    <path d="M 5 40 Q 65 52 125 40 L 112 78 C 108 86, 22 86, 18 78 Z" fill="#e74c3c" stroke="#c0392b" stroke-width="3"/>
-                    <path d="M 24 52 L 31 73" stroke="rgba(255,255,255,0.45)" stroke-width="5" stroke-linecap="round"/>
-                    <text x="65" y="70" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold" letter-spacing="1">MŇAM</text>
+                    <path d="M 5 40 Q 65 52 125 40 L 112 78 C 108 86, 22 86, 18 78 Z" fill="#e74c3c" stroke="#c0392b"
+                        stroke-width="3" />
+                    <path d="M 24 52 L 31 73" stroke="rgba(255,255,255,0.45)" stroke-width="5" stroke-linecap="round" />
+                    <text x="65" y="70" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold"
+                        letter-spacing="1">MŇAM</text>
                 </g>
             </svg>
 
             <!-- Vrstva 2: Tlačítko Chytit rybu -->
             <a href="rybareni.html" class="play-btn">Chytit rybu</a>
 
-            <!-- Vrstva 3: Menší packa napojená plynule na tělo kočičky -->
+            <!-- Vrstva 3: Packa napojená na tělo kočičky -->
             <svg class="paw-layer" viewBox="0 0 560 320" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <!-- Jemný stín packy na tlačítku -->
-                <ellipse cx="270" cy="243.5" rx="16.5" ry="4" fill="rgba(0,0,0,0.18)"/>
+                <ellipse cx="270" cy="243.5" rx="16.5" ry="4" fill="rgba(0,0,0,0.18)" />
 
-                <!-- Krémová tlapka se třemi prstíky -->
                 <path d="M 255 226
                          C 253 234, 254 243, 259 244
                          C 262 244.5, 264 243.5, 265 242.5
                          C 266.5 244.5, 268.5 245.5, 270.5 245.5
                          C 272.5 245.5, 274.5 244.5, 276 242.5
                          C 277 243.5, 279 244.5, 282 244
-                         C 287 243, 287.5 234, 285 226 Z"
-                      fill="#fff3e0" stroke="#d97d29" stroke-width="2" stroke-linejoin="round"/>
+                         C 287 243, 287.5 234, 285 226 Z" fill="#fff3e0" stroke="#d97d29" stroke-width="2"
+                    stroke-linejoin="round" />
 
-                <!-- Předloktí plynule navazující na pravé rameno/bok kočičky -->
                 <path d="M 254 192
                          C 254 205, 255 218, 255 229
                          Q 270 233, 285 229
-                         C 284 214, 281 200, 275 190 Z"
-                      fill="#f29f4b"/>
+                         C 284 214, 281 200, 275 190 Z" fill="#f29f4b" />
 
-                <!-- Jemné prokreslení okrajů nožičky (nahoře plynule mizí v těle) -->
-                <path d="M 254.5 202 C 255 212, 255 221, 255 229"
-                      fill="none" stroke="#d97d29" stroke-width="2" stroke-linecap="round"/>
-                <path d="M 281.5 208 C 283 216, 284.5 223, 285 229"
-                      fill="none" stroke="#d97d29" stroke-width="2" stroke-linecap="round"/>
+                <path d="M 254.5 202 C 255 212, 255 221, 255 229" fill="none" stroke="#d97d29" stroke-width="2"
+                    stroke-linecap="round" />
+                <path d="M 281.5 208 C 283 216, 284.5 223, 285 229" fill="none" stroke="#d97d29" stroke-width="2"
+                    stroke-linecap="round" />
 
-                <!-- Dva drobné pruhy na nožičce -->
-                <path d="M 269 208 Q 275 207 280 209"
-                      fill="none" stroke="#c96f1d" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
-                <path d="M 271 217 Q 277 216 282 218"
-                      fill="none" stroke="#c96f1d" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+                <path d="M 269 208 Q 275 207 280 209" fill="none" stroke="#c96f1d" stroke-width="2.5"
+                    stroke-linecap="round" opacity="0.6" />
+                <path d="M 271 217 Q 277 216 282 218" fill="none" stroke="#c96f1d" stroke-width="2.5"
+                    stroke-linecap="round" opacity="0.6" />
 
-                <!-- Oddělení prstíků -->
-                <path d="M 265 236 Q 265 239.5 265 242.5"
-                      fill="none" stroke="#d97d29" stroke-width="1.8" stroke-linecap="round"/>
-                <path d="M 276 236 Q 276 239.5 276 242.5"
-                      fill="none" stroke="#d97d29" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M 265 236 Q 265 239.5 265 242.5" fill="none" stroke="#d97d29" stroke-width="1.8"
+                    stroke-linecap="round" />
+                <path d="M 276 236 Q 276 239.5 276 242.5" fill="none" stroke="#d97d29" stroke-width="1.8"
+                    stroke-linecap="round" />
             </svg>
         </div>
 
@@ -252,5 +502,334 @@
 
     <footer>© 2026 bezkocka.fun</footer>
 
+    <script>
+        const menuToggle = document.getElementById('menuToggle');
+        const menuClose = document.getElementById('menuClose');
+        const gamesMenu = document.getElementById('gamesMenu');
+        const menuBackdrop = document.getElementById('menuBackdrop');
+
+        function setMenuOpen(isOpen) {
+            gamesMenu.classList.toggle('open', isOpen);
+            menuBackdrop.classList.toggle('open', isOpen);
+            menuToggle.setAttribute('aria-expanded', String(isOpen));
+            gamesMenu.setAttribute('aria-hidden', String(!isOpen));
+        }
+
+        menuToggle.addEventListener('click', () => {
+            setMenuOpen(!gamesMenu.classList.contains('open'));
+        });
+        menuClose.addEventListener('click', () => setMenuOpen(false));
+        menuBackdrop.addEventListener('click', () => setMenuOpen(false));
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && gamesMenu.classList.contains('open')) {
+                setMenuOpen(false);
+            }
+        });
+    </script>
+    
+    <!-- === VYSKAKOVACÍ CAPTCHA OVĚŘENÍ (začátek) === -->
+    <style>
+        .dg-captcha-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(20, 30, 45, 0.72);
+            backdrop-filter: blur(4px);
+            transition: opacity 0.25s ease, visibility 0.25s ease;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        .dg-captcha-overlay.dg-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .dg-captcha-card {
+            width: min(410px, 100%);
+            max-height: 95dvh;
+            overflow-y: auto;
+            background: #fff;
+            border-radius: 6px;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+            border: 1px solid #d0d7de;
+            padding: 8px;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .dg-captcha-card.dg-shake {
+            animation: dg-shake 0.35s ease;
+        }
+
+        @keyframes dg-shake {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            20% {
+                transform: translateX(-8px);
+            }
+
+            40% {
+                transform: translateX(8px);
+            }
+
+            60% {
+                transform: translateX(-6px);
+            }
+
+            80% {
+                transform: translateX(6px);
+            }
+        }
+
+        .dg-image-wrap {
+            position: relative;
+            width: 100%;
+            background: #fff;
+            line-height: 0;
+        }
+
+        .dg-captcha-img {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        /* Klikací mřížka 3×3 přesně nad fotkami pod modrou hlavičkou */
+        .dg-captcha-grid {
+            position: absolute;
+            top: 13.5%;
+            left: 0.5%;
+            right: 0.5%;
+            bottom: 0.5%;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 1%;
+        }
+
+        .dg-tile {
+            appearance: none;
+            -webkit-appearance: none;
+            position: relative;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color 0.12s ease, box-shadow 0.12s ease;
+        }
+
+        @media (hover: hover) {
+            .dg-tile:not(.dg-selected):hover {
+                background: rgba(26, 115, 232, 0.12);
+            }
+        }
+
+        .dg-tile:focus-visible {
+            outline: 2px solid #1a73e8;
+            outline-offset: -2px;
+        }
+
+        .dg-tile.dg-selected {
+            background: rgba(26, 115, 232, 0.24);
+            box-shadow: inset 0 0 0 4px #1a73e8;
+        }
+
+        .dg-tile.dg-selected::after {
+            content: "✓";
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            width: clamp(20px, 6vw, 26px);
+            height: clamp(20px, 6vw, 26px);
+            border-radius: 50%;
+            background: #1a73e8;
+            color: #fff;
+            font-size: clamp(13px, 3.8vw, 16px);
+            font-weight: 700;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .dg-captcha-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 4px 4px;
+            margin-top: 6px;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .dg-captcha-msg {
+            font-size: 0.88rem;
+            line-height: 1.3;
+            color: #4b5563;
+            text-align: left;
+        }
+
+        .dg-captcha-msg.dg-error {
+            color: #c62828;
+            font-weight: 600;
+        }
+
+        .dg-captcha-msg.dg-success {
+            color: #2e7d32;
+            font-weight: 700;
+        }
+
+        .dg-verify-btn {
+            flex-shrink: 0;
+            padding: 10px 22px;
+            border: none;
+            border-radius: 4px;
+            background: #1a73e8;
+            color: #fff;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+
+        .dg-verify-btn:hover {
+            background: #1557b0;
+        }
+
+        .dg-verify-btn:disabled {
+            background: #93c5fd;
+            cursor: default;
+        }
+    </style>
+
+    <div class="dg-captcha-overlay" id="dgCaptchaOverlay" role="dialog" aria-modal="true"
+        aria-label="Ověření, jestli jsi člověk">
+        <div class="dg-captcha-card" id="dgCaptchaCard">
+            <div class="dg-image-wrap">
+                <img src="captcha.jpg" alt="Vyber všechny obrázky s Davidem Gilmourem" class="dg-captcha-img">
+                <div class="dg-captcha-grid" id="dgCaptchaGrid">
+                    <button type="button" class="dg-tile" data-index="0" aria-label="Políčko 1"
+                        aria-pressed="false"></button>
+                    <button type="button" class="dg-tile" data-index="1" aria-label="Políčko 2"
+                        aria-pressed="false"></button>
+                    <button type="button" class="dg-tile" data-index="2" aria-label="Políčko 3"
+                        aria-pressed="false"></button>
+                    <button type="button" class="dg-tile" data-index="3" aria-label="Políčko 4"
+                        aria-pressed="false"></button>
+                    <button type="button" class="dg-tile" data-index="4" aria-label="Políčko 5"
+                        aria-pressed="false"></button>
+                    <button type="button" class="dg-tile" data-index="5" aria-label="Políčko 6"
+                        aria-pressed="false"></button>
+                    <button type="button" class="dg-tile" data-index="6" aria-label="Políčko 7"
+                        aria-pressed="false"></button>
+                    <button type="button" class="dg-tile" data-index="7" aria-label="Políčko 8"
+                        aria-pressed="false"></button>
+                    <button type="button" class="dg-tile" data-index="8" aria-label="Políčko 9"
+                        aria-pressed="false"></button>
+                </div>
+            </div>
+
+            <div class="dg-captcha-footer">
+                <div class="dg-captcha-msg" id="dgCaptchaMsg">Ověř, že jsi člověk. Klikni na fotky a potvrď.</div>
+                <button type="button" class="dg-verify-btn" id="dgVerifyBtn">Ověřit</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (() => {
+            const STORAGE_KEY = 'dgCaptchaPassed';
+            const CORRECT_TILES = [1, 3, 7, 8]; // David Gilmour (0 = vlevo nahoře)
+
+            const overlay = document.getElementById('dgCaptchaOverlay');
+            const card = document.getElementById('dgCaptchaCard');
+            const msg = document.getElementById('dgCaptchaMsg');
+            const verifyBtn = document.getElementById('dgVerifyBtn');
+            const tiles = document.querySelectorAll('#dgCaptchaGrid .dg-tile');
+            const selected = new Set();
+
+            // Pokud už uživatel v této relaci prošel, rovnou skryj
+            if (sessionStorage.getItem(STORAGE_KEY) === 'true') {
+                overlay.remove();
+                return;
+            }
+
+            const prevOverflow = document.body.style.overflow;
+            document.body.style.overflow = 'hidden';
+
+            // Zablokování mezerníku na pozadí (např. pokud kód vložíš i do hry)
+            function blockBackgroundKeys(e) {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+            }
+            window.addEventListener('keydown', blockBackgroundKeys, true);
+
+            tiles.forEach((tile) => {
+                tile.addEventListener('click', () => {
+                    const idx = Number(tile.dataset.index);
+                    if (selected.has(idx)) {
+                        selected.delete(idx);
+                        tile.classList.remove('dg-selected');
+                        tile.setAttribute('aria-pressed', 'false');
+                    } else {
+                        selected.add(idx);
+                        tile.classList.add('dg-selected');
+                        tile.setAttribute('aria-pressed', 'true');
+                    }
+                    if (msg.classList.contains('dg-error')) {
+                        msg.className = 'dg-captcha-msg';
+                        msg.textContent = 'Klikni na fotky a potvrď.';
+                    }
+                });
+            });
+
+            verifyBtn.addEventListener('click', () => {
+                const isCorrect =
+                    selected.size === CORRECT_TILES.length &&
+                    CORRECT_TILES.every((i) => selected.has(i));
+
+                if (isCorrect) {
+                    sessionStorage.setItem(STORAGE_KEY, 'true');
+                    verifyBtn.disabled = true;
+                    msg.className = 'dg-captcha-msg dg-success';
+                    msg.textContent = 'Ověřeno! Jsi člověk.';
+
+                    setTimeout(() => {
+                        overlay.classList.add('dg-hidden');
+                        document.body.style.overflow = prevOverflow;
+                        window.removeEventListener('keydown', blockBackgroundKeys, true);
+                        setTimeout(() => overlay.remove(), 300);
+                    }, 600);
+                } else {
+                    msg.className = 'dg-captcha-msg dg-error';
+                    msg.textContent = 'Špatný výběr! Zkus vybrat jen Davida Gilmoura.';
+                    card.classList.remove('dg-shake');
+                    void card.offsetWidth; // restart animace
+                    card.classList.add('dg-shake');
+                }
+            });
+        })();
+    </script>
+    <!-- === VYSKAKOVACÍ CAPTCHA OVĚŘENÍ (konec) === -->
+
 </body>
+
 </html>
