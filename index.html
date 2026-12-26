@@ -527,308 +527,396 @@
         });
     </script>
     
-    <!-- === VYSKAKOVACÍ CAPTCHA OVĚŘENÍ (začátek) === -->
-    <style>
-        .dg-captcha-overlay {
-            position: fixed;
-            inset: 0;
-            z-index: 9999;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-            background: rgba(20, 30, 45, 0.72);
-            backdrop-filter: blur(4px);
-            transition: opacity 0.25s ease, visibility 0.25s ease;
-            font-family: 'Segoe UI', Arial, sans-serif;
+    <!-- === VYSKAKOVACÍ CAPTCHA OVĚŘENÍ S VIDEEM (začátek) === -->
+<style>
+    .dg-captcha-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background: rgba(20, 30, 45, 0.72);
+        backdrop-filter: blur(4px);
+        transition: opacity 0.25s ease, visibility 0.25s ease;
+        font-family: 'Segoe UI', Arial, sans-serif;
+    }
+    .dg-captcha-overlay.dg-hidden {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+    }
+    .dg-captcha-card {
+        width: min(410px, 100%);
+        max-height: 95dvh;
+        overflow-y: auto;
+        background: #fff;
+        border-radius: 6px;
+        box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+        border: 1px solid #d0d7de;
+        padding: 8px;
+        box-sizing: border-box;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+    .dg-captcha-card.dg-shake {
+        animation: dg-shake 0.35s ease;
+    }
+    @keyframes dg-shake {
+        0%, 100% { transform: translateX(0); }
+        20% { transform: translateX(-8px); }
+        40% { transform: translateX(8px); }
+        60% { transform: translateX(-6px); }
+        80% { transform: translateX(6px); }
+    }
+    .dg-image-wrap {
+        position: relative;
+        width: 100%;
+        background: #fff;
+        line-height: 0;
+    }
+    .dg-captcha-img {
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+    .dg-captcha-grid {
+        position: absolute;
+        top: 13.5%;
+        left: 0.5%;
+        right: 0.5%;
+        bottom: 0.5%;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(3, 1fr);
+        gap: 1%;
+    }
+    .dg-tile {
+        appearance: none;
+        -webkit-appearance: none;
+        position: relative;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition: background-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    @media (hover: hover) {
+        .dg-tile:not(.dg-selected):hover {
+            background: rgba(26, 115, 232, 0.12);
         }
+    }
+    .dg-tile:focus-visible {
+        outline: 2px solid #1a73e8;
+        outline-offset: -2px;
+    }
+    .dg-tile.dg-selected {
+        background: rgba(26, 115, 232, 0.24);
+        box-shadow: inset 0 0 0 4px #1a73e8;
+    }
+    .dg-tile.dg-selected::after {
+        content: "✓";
+        position: absolute;
+        top: 6px;
+        left: 6px;
+        width: clamp(20px, 6vw, 26px);
+        height: clamp(20px, 6vw, 26px);
+        border-radius: 50%;
+        background: #1a73e8;
+        color: #fff;
+        font-size: clamp(13px, 3.8vw, 16px);
+        font-weight: 700;
+        line-height: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+    .dg-captcha-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 4px 4px;
+        margin-top: 6px;
+        border-top: 1px solid #e5e7eb;
+    }
+    .dg-captcha-msg {
+        font-size: 0.88rem;
+        line-height: 1.3;
+        color: #4b5563;
+        text-align: left;
+    }
+    .dg-captcha-msg.dg-error {
+        color: #c62828;
+        font-weight: 600;
+    }
+    .dg-captcha-msg.dg-success {
+        color: #2e7d32;
+        font-weight: 700;
+    }
+    .dg-verify-btn {
+        flex-shrink: 0;
+        padding: 10px 22px;
+        border: none;
+        border-radius: 4px;
+        background: #1a73e8;
+        color: #fff;
+        font-family: inherit;
+        font-size: 0.95rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+    .dg-verify-btn:hover {
+        background: #1557b0;
+    }
+    .dg-verify-btn:disabled {
+        background: #93c5fd;
+        cursor: default;
+    }
 
-        .dg-captcha-overlay.dg-hidden {
-            opacity: 0;
-            visibility: hidden;
-            pointer-events: none;
-        }
+    /* Překryvné okno pro krátké video */
+    .dg-video-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background: rgba(0, 0, 0, 0.88);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity 0.2s ease, visibility 0.2s ease;
+    }
+    .dg-video-overlay.dg-open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+    }
+    .dg-video-box {
+        position: relative;
+        width: min(720px, 100%);
+        max-height: 90dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .dg-video-box video {
+        display: block;
+        max-width: 100%;
+        max-height: 90dvh;
+        border-radius: 8px;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+        background: #000;
+    }
+    .dg-video-close {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 1;
+        width: 38px;
+        height: 38px;
+        border: none;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.65);
+        color: #fff;
+        font-size: 26px;
+        line-height: 1;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .dg-video-close:hover {
+        background: rgba(0, 0, 0, 0.9);
+    }
+</style>
 
-        .dg-captcha-card {
-            width: min(410px, 100%);
-            max-height: 95dvh;
-            overflow-y: auto;
-            background: #fff;
-            border-radius: 6px;
-            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
-            border: 1px solid #d0d7de;
-            padding: 8px;
-            box-sizing: border-box;
-            user-select: none;
-            -webkit-user-select: none;
-        }
-
-        .dg-captcha-card.dg-shake {
-            animation: dg-shake 0.35s ease;
-        }
-
-        @keyframes dg-shake {
-
-            0%,
-            100% {
-                transform: translateX(0);
-            }
-
-            20% {
-                transform: translateX(-8px);
-            }
-
-            40% {
-                transform: translateX(8px);
-            }
-
-            60% {
-                transform: translateX(-6px);
-            }
-
-            80% {
-                transform: translateX(6px);
-            }
-        }
-
-        .dg-image-wrap {
-            position: relative;
-            width: 100%;
-            background: #fff;
-            line-height: 0;
-        }
-
-        .dg-captcha-img {
-            display: block;
-            width: 100%;
-            height: auto;
-        }
-
-        /* Klikací mřížka 3×3 přesně nad fotkami pod modrou hlavičkou */
-        .dg-captcha-grid {
-            position: absolute;
-            top: 13.5%;
-            left: 0.5%;
-            right: 0.5%;
-            bottom: 0.5%;
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            grid-template-rows: repeat(3, 1fr);
-            gap: 1%;
-        }
-
-        .dg-tile {
-            appearance: none;
-            -webkit-appearance: none;
-            position: relative;
-            margin: 0;
-            padding: 0;
-            border: 0;
-            background: transparent;
-            cursor: pointer;
-            -webkit-tap-highlight-color: transparent;
-            transition: background-color 0.12s ease, box-shadow 0.12s ease;
-        }
-
-        @media (hover: hover) {
-            .dg-tile:not(.dg-selected):hover {
-                background: rgba(26, 115, 232, 0.12);
-            }
-        }
-
-        .dg-tile:focus-visible {
-            outline: 2px solid #1a73e8;
-            outline-offset: -2px;
-        }
-
-        .dg-tile.dg-selected {
-            background: rgba(26, 115, 232, 0.24);
-            box-shadow: inset 0 0 0 4px #1a73e8;
-        }
-
-        .dg-tile.dg-selected::after {
-            content: "✓";
-            position: absolute;
-            top: 6px;
-            left: 6px;
-            width: clamp(20px, 6vw, 26px);
-            height: clamp(20px, 6vw, 26px);
-            border-radius: 50%;
-            background: #1a73e8;
-            color: #fff;
-            font-size: clamp(13px, 3.8vw, 16px);
-            font-weight: 700;
-            line-height: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-        }
-
-        .dg-captcha-footer {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 10px 4px 4px;
-            margin-top: 6px;
-            border-top: 1px solid #e5e7eb;
-        }
-
-        .dg-captcha-msg {
-            font-size: 0.88rem;
-            line-height: 1.3;
-            color: #4b5563;
-            text-align: left;
-        }
-
-        .dg-captcha-msg.dg-error {
-            color: #c62828;
-            font-weight: 600;
-        }
-
-        .dg-captcha-msg.dg-success {
-            color: #2e7d32;
-            font-weight: 700;
-        }
-
-        .dg-verify-btn {
-            flex-shrink: 0;
-            padding: 10px 22px;
-            border: none;
-            border-radius: 4px;
-            background: #1a73e8;
-            color: #fff;
-            font-family: inherit;
-            font-size: 0.95rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            cursor: pointer;
-            transition: background-color 0.15s ease;
-        }
-
-        .dg-verify-btn:hover {
-            background: #1557b0;
-        }
-
-        .dg-verify-btn:disabled {
-            background: #93c5fd;
-            cursor: default;
-        }
-    </style>
-
-    <div class="dg-captcha-overlay" id="dgCaptchaOverlay" role="dialog" aria-modal="true"
-        aria-label="Ověření, jestli jsi člověk">
-        <div class="dg-captcha-card" id="dgCaptchaCard">
-            <div class="dg-image-wrap">
-                <img src="captcha.jpg" alt="Vyber všechny obrázky s Davidem Gilmourem" class="dg-captcha-img">
-                <div class="dg-captcha-grid" id="dgCaptchaGrid">
-                    <button type="button" class="dg-tile" data-index="0" aria-label="Políčko 1"
-                        aria-pressed="false"></button>
-                    <button type="button" class="dg-tile" data-index="1" aria-label="Políčko 2"
-                        aria-pressed="false"></button>
-                    <button type="button" class="dg-tile" data-index="2" aria-label="Políčko 3"
-                        aria-pressed="false"></button>
-                    <button type="button" class="dg-tile" data-index="3" aria-label="Políčko 4"
-                        aria-pressed="false"></button>
-                    <button type="button" class="dg-tile" data-index="4" aria-label="Políčko 5"
-                        aria-pressed="false"></button>
-                    <button type="button" class="dg-tile" data-index="5" aria-label="Políčko 6"
-                        aria-pressed="false"></button>
-                    <button type="button" class="dg-tile" data-index="6" aria-label="Políčko 7"
-                        aria-pressed="false"></button>
-                    <button type="button" class="dg-tile" data-index="7" aria-label="Políčko 8"
-                        aria-pressed="false"></button>
-                    <button type="button" class="dg-tile" data-index="8" aria-label="Políčko 9"
-                        aria-pressed="false"></button>
-                </div>
-            </div>
-
-            <div class="dg-captcha-footer">
-                <div class="dg-captcha-msg" id="dgCaptchaMsg">Ověř, že jsi člověk. Klikni na fotky a potvrď.</div>
-                <button type="button" class="dg-verify-btn" id="dgVerifyBtn">Ověřit</button>
+<div class="dg-captcha-overlay" id="dgCaptchaOverlay" role="dialog" aria-modal="true" aria-label="Ověření, jestli jsi člověk">
+    <div class="dg-captcha-card" id="dgCaptchaCard">
+        <div class="dg-image-wrap">
+            <img src="captcha.jpg" alt="Vyber všechny obrázky s Davidem Gilmourem" class="dg-captcha-img">
+            <div class="dg-captcha-grid" id="dgCaptchaGrid">
+                <button type="button" class="dg-tile" data-index="0" aria-label="Políčko 1" aria-pressed="false"></button>
+                <button type="button" class="dg-tile" data-index="1" aria-label="Políčko 2" aria-pressed="false"></button>
+                <button type="button" class="dg-tile" data-index="2" aria-label="Políčko 3" aria-pressed="false"></button>
+                <button type="button" class="dg-tile" data-index="3" aria-label="Políčko 4" aria-pressed="false"></button>
+                <button type="button" class="dg-tile" data-index="4" aria-label="Políčko 5" aria-pressed="false"></button>
+                <button type="button" class="dg-tile" data-index="5" aria-label="Políčko 6" aria-pressed="false"></button>
+                <button type="button" class="dg-tile" data-index="6" aria-label="Políčko 7" aria-pressed="false"></button>
+                <button type="button" class="dg-tile" data-index="7" aria-label="Políčko 8" aria-pressed="false"></button>
+                <button type="button" class="dg-tile" data-index="8" aria-label="Políčko 9" aria-pressed="false"></button>
             </div>
         </div>
+
+        <div class="dg-captcha-footer">
+            <div class="dg-captcha-msg" id="dgCaptchaMsg">Ověř, že jsi člověk. Klikni na fotky a potvrď.</div>
+            <button type="button" class="dg-verify-btn" id="dgVerifyBtn">Ověřit</button>
+        </div>
     </div>
+</div>
 
-    <script>
-        (() => {
-            const STORAGE_KEY = 'dgCaptchaPassed';
-            const CORRECT_TILES = [1, 3, 7, 8]; // David Gilmour (0 = vlevo nahoře)
+<!-- Okno pro přehrání videa -->
+<div class="dg-video-overlay" id="dgVideoOverlay" role="dialog" aria-modal="true" aria-label="Přehrávání videa" aria-hidden="true">
+    <div class="dg-video-box">
+        <button type="button" class="dg-video-close" id="dgVideoClose" aria-label="Zavřít video">&times;</button>
+        <video id="dgEasterVideo" src="video.mp4" playsinline preload="auto"></video>
+    </div>
+</div>
 
-            const overlay = document.getElementById('dgCaptchaOverlay');
-            const card = document.getElementById('dgCaptchaCard');
-            const msg = document.getElementById('dgCaptchaMsg');
-            const verifyBtn = document.getElementById('dgVerifyBtn');
-            const tiles = document.querySelectorAll('#dgCaptchaGrid .dg-tile');
-            const selected = new Set();
+<script>
+(() => {
+    const STORAGE_KEY = 'dgCaptchaPassed';
+    const CORRECT_TILES = [1, 3, 7, 8]; // David Gilmour (0 = vlevo nahoře)
+    const EASTER_TILE_INDEX = 5;        // Pán vpravo uprostřed
+    const MAX_VIDEO_SECONDS = 5;        // Ukončí video po 5 s (null = dohraje celé)
 
-            // Pokud už uživatel v této relaci prošel, rovnou skryj
-            if (sessionStorage.getItem(STORAGE_KEY) === 'true') {
-                overlay.remove();
+    const overlay = document.getElementById('dgCaptchaOverlay');
+    const card = document.getElementById('dgCaptchaCard');
+    const msg = document.getElementById('dgCaptchaMsg');
+    const verifyBtn = document.getElementById('dgVerifyBtn');
+    const tiles = document.querySelectorAll('#dgCaptchaGrid .dg-tile');
+    const selected = new Set();
+
+    const videoOverlay = document.getElementById('dgVideoOverlay');
+    const videoClose = document.getElementById('dgVideoClose');
+    const easterVideo = document.getElementById('dgEasterVideo');
+
+    if (sessionStorage.getItem(STORAGE_KEY) === 'true') {
+        overlay.remove();
+        videoOverlay.remove();
+        return;
+    }
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    function closeEasterVideo() {
+        if (!videoOverlay.classList.contains('dg-open')) return;
+        videoOverlay.classList.remove('dg-open');
+        videoOverlay.setAttribute('aria-hidden', 'true');
+        easterVideo.pause();
+        if (easterVideo.readyState >= 1) {
+            easterVideo.currentTime = 0;
+        }
+    }
+
+    function openEasterVideo() {
+        videoOverlay.classList.add('dg-open');
+        videoOverlay.setAttribute('aria-hidden', 'false');
+        easterVideo.muted = false;
+        if (easterVideo.readyState >= 1) {
+            easterVideo.currentTime = 0;
+        }
+
+        const playPromise = easterVideo.play();
+        if (playPromise !== undefined) {
+            playPromise.catch(() => {
+                closeEasterVideo();
+                msg.className = 'dg-captcha-msg dg-error';
+                msg.textContent = 'Video se nepodařilo spustit (zkontroluj soubor video.mp4).';
+            });
+        }
+    }
+
+    easterVideo.addEventListener('timeupdate', () => {
+        if (MAX_VIDEO_SECONDS !== null && easterVideo.currentTime >= MAX_VIDEO_SECONDS) {
+            closeEasterVideo();
+        }
+    });
+    easterVideo.addEventListener('ended', closeEasterVideo);
+    easterVideo.addEventListener('error', () => {
+        if (videoOverlay.classList.contains('dg-open')) {
+            closeEasterVideo();
+            msg.className = 'dg-captcha-msg dg-error';
+            msg.textContent = 'Video se nepodařilo načíst (zkontroluj soubor video.mp4).';
+        }
+    });
+
+    videoClose.addEventListener('click', closeEasterVideo);
+    videoOverlay.addEventListener('click', (e) => {
+        if (e.target === videoOverlay) {
+            closeEasterVideo();
+        }
+    });
+
+    function blockBackgroundKeys(e) {
+        if (e.code === 'Space') {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        if (e.key === 'Escape' && videoOverlay.classList.contains('dg-open')) {
+            closeEasterVideo();
+        }
+    }
+    window.addEventListener('keydown', blockBackgroundKeys, true);
+
+    tiles.forEach((tile) => {
+        tile.addEventListener('click', () => {
+            const idx = Number(tile.dataset.index);
+
+            // Kliknutí na pána vpravo uprostřed spustí video
+            if (idx === EASTER_TILE_INDEX) {
+                openEasterVideo();
                 return;
             }
 
-            const prevOverflow = document.body.style.overflow;
-            document.body.style.overflow = 'hidden';
-
-            // Zablokování mezerníku na pozadí (např. pokud kód vložíš i do hry)
-            function blockBackgroundKeys(e) {
-                if (e.code === 'Space') {
-                    e.preventDefault();
-                    e.stopPropagation();
-                }
+            if (selected.has(idx)) {
+                selected.delete(idx);
+                tile.classList.remove('dg-selected');
+                tile.setAttribute('aria-pressed', 'false');
+            } else {
+                selected.add(idx);
+                tile.classList.add('dg-selected');
+                tile.setAttribute('aria-pressed', 'true');
             }
-            window.addEventListener('keydown', blockBackgroundKeys, true);
+            if (msg.classList.contains('dg-error')) {
+                msg.className = 'dg-captcha-msg';
+                msg.textContent = 'Klikni na fotky a potvrď.';
+            }
+        });
+    });
 
-            tiles.forEach((tile) => {
-                tile.addEventListener('click', () => {
-                    const idx = Number(tile.dataset.index);
-                    if (selected.has(idx)) {
-                        selected.delete(idx);
-                        tile.classList.remove('dg-selected');
-                        tile.setAttribute('aria-pressed', 'false');
-                    } else {
-                        selected.add(idx);
-                        tile.classList.add('dg-selected');
-                        tile.setAttribute('aria-pressed', 'true');
-                    }
-                    if (msg.classList.contains('dg-error')) {
-                        msg.className = 'dg-captcha-msg';
-                        msg.textContent = 'Klikni na fotky a potvrď.';
-                    }
-                });
-            });
+    verifyBtn.addEventListener('click', () => {
+        const isCorrect =
+            selected.size === CORRECT_TILES.length &&
+            CORRECT_TILES.every((i) => selected.has(i));
 
-            verifyBtn.addEventListener('click', () => {
-                const isCorrect =
-                    selected.size === CORRECT_TILES.length &&
-                    CORRECT_TILES.every((i) => selected.has(i));
+        if (isCorrect) {
+            sessionStorage.setItem(STORAGE_KEY, 'true');
+            closeEasterVideo();
+            verifyBtn.disabled = true;
+            msg.className = 'dg-captcha-msg dg-success';
+            msg.textContent = 'Ověřeno! Jsi člověk.';
 
-                if (isCorrect) {
-                    sessionStorage.setItem(STORAGE_KEY, 'true');
-                    verifyBtn.disabled = true;
-                    msg.className = 'dg-captcha-msg dg-success';
-                    msg.textContent = 'Ověřeno! Jsi člověk.';
-
-                    setTimeout(() => {
-                        overlay.classList.add('dg-hidden');
-                        document.body.style.overflow = prevOverflow;
-                        window.removeEventListener('keydown', blockBackgroundKeys, true);
-                        setTimeout(() => overlay.remove(), 300);
-                    }, 600);
-                } else {
-                    msg.className = 'dg-captcha-msg dg-error';
-                    msg.textContent = 'Špatný výběr! Zkus vybrat jen Davida Gilmoura.';
-                    card.classList.remove('dg-shake');
-                    void card.offsetWidth; // restart animace
-                    card.classList.add('dg-shake');
-                }
-            });
-        })();
-    </script>
-    <!-- === VYSKAKOVACÍ CAPTCHA OVĚŘENÍ (konec) === -->
+            setTimeout(() => {
+                overlay.classList.add('dg-hidden');
+                document.body.style.overflow = prevOverflow;
+                window.removeEventListener('keydown', blockBackgroundKeys, true);
+                setTimeout(() => {
+                    overlay.remove();
+                    videoOverlay.remove();
+                }, 300);
+            }, 600);
+        } else {
+            msg.className = 'dg-captcha-msg dg-error';
+            msg.textContent = 'Špatný výběr! Zkus vybrat jen Davida Gilmoura.';
+            card.classList.remove('dg-shake');
+            void card.offsetWidth;
+            card.classList.add('dg-shake');
+        }
+    });
+})();
+</script>
+<!-- === VYSKAKOVACÍ CAPTCHA OVĚŘENÍ S VIDEEM (konec) === -->
 
 </body>
 
