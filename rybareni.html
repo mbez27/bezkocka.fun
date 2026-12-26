@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rybářská hra</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: #2c3e50;
+            font-family: Arial, sans-serif;
+            color: white;
+            user-select: none;
+        }
+        #game-info {
+            display: flex;
+            gap: 20px;
+            font-size: 20px;
+            margin-bottom: 10px;
+            text-align: center;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .time-low {
+            color: #ff6b6b;
+            font-weight: bold;
+        }
+        #game-container {
+            position: relative;
+            width: 800px;
+            max-width: 100%;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            border: 4px solid #34495e;
+            border-radius: 10px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            cursor: crosshair;
+            background: linear-gradient(to bottom, #87CEEB 0%, #87CEEB 25%, #1E90FF 25%, #00008B 100%);
+        }
+        #game-over-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(20, 30, 48, 0.85);
+            border-radius: 10px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+        }
+        #game-over-overlay.active {
+            display: flex;
+        }
+        #game-over-overlay h2 {
+            margin: 0 0 10px 0;
+            font-size: 36px;
+            color: #FFD700;
+        }
+        #game-over-overlay p {
+            margin: 0 0 24px 0;
+            font-size: 22px;
+        }
+        #restart-btn {
+            padding: 12px 28px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+            background-color: #FFD700;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.2s;
+        }
+        #restart-btn:hover {
+            background-color: #ffdf33;
+            transform: scale(1.05);
+        }
+        .instructions {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #bdc3c7;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-info">
+        <div>Skóre: <span id="score">0</span></div>
+        <div>Čas: <span id="timer">60</span> s</div>
+        <div>Stav: <span id="status">Klikni pro nahození!</span></div>
+    </div>
+
+    <div id="game-container">
+        <canvas id="gameCanvas" width="800" height="500"></canvas>
+
+        <div id="game-over-overlay">
+            <h2>Konec hry!</h2>
+            <p>Chytil jsi ryby za celkem <strong id="final-score">0</strong> bodů.</p>
+            <button id="restart-btn" type="button">Hrát znovu</button>
+        </div>
+    </div>
+
+    <div class="instructions">
+        Ovládání: Pohybuj myší pro posun prutu. Kliknutím myši (nebo mezerníkem) nahodíš / vytáhneš háček.
+    </div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const timerEl = document.getElementById('timer');
+    const statusEl = document.getElementById('status');
+    const gameOverOverlay = document.getElementById('game-over-overlay');
+    const finalScoreEl = document.getElementById('final-score');
+    const restartBtn = document.getElementById('restart-btn');
+
+    const GAME_DURATION = 60; // délka hry v sekundách
+    let score = 0;
+    let timeLeft = GAME_DURATION;
+    let timerInterval = null;
+    let gameStarted = false;
+    let gameOver = false;
+
+    const waterLevel = canvas.height * 0.25;
+
+    const rod = {
+        x: canvas.width / 2,
+        y: 20,
+        hookX: canvas.width / 2,
+        hookY: 80,
+        state: 'idle', // 'idle', 'dropping', 'reeling'
+        speed: 6,
+        caughtFish: null
+    };
+
+    let fishes = [];
+    const fishColors = ['#FF6347', '#FFD700', '#32CD32', '#FF69B4', '#FFA500'];
+
+    class Fish {
+        constructor() {
+            this.reset();
+        }
+
+        reset() {
+            this.size = Math.random() * 15 + 15;
+            this.y = waterLevel + 40 + Math.random() * (canvas.height - waterLevel - 80);
+            this.direction = Math.random() < 0.5 ? 1 : -1;
+            this.x = this.direction === 1 ? -50 : canvas.width + 50;
+            this.speed = (Math.random() * 2 + 1) * this.direction;
+            this.color = fishColors[Math.floor(Math.random() * fishColors.length)];
+            this.caught = false;
+            this.points = Math.round(50 - this.size);
+        }
+
+        update() {
+            if (this.caught) {
+                this.x = rod.hookX;
+                this.y = rod.hookY;
+                return;
+            }
+
+            this.x += this.speed;
+
+            if ((this.direction === 1 && this.x > canvas.width + 60) ||
+                (this.direction === -1 && this.x < -60)) {
+                this.reset();
+            }
+        }
+
+        draw() {
+            ctx.save();
+            ctx.translate(this.x, this.y);
+            if (this.direction === -1) {
+                ctx.scale(-1, 1);
+            }
+
+            // Tělo ryby
+            ctx.fillStyle = this.color;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, this.size, this.size / 2, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Ocas
+            ctx.beginPath();
+            ctx.moveTo(-this.size + 2, 0);
+            ctx.lineTo(-this.size - this.size * 0.6, -this.size / 2);
+            ctx.lineTo(-this.size - this.size * 0.6, this.size / 2);
+            ctx.closePath();
+            ctx.fill();
+
+            // Oko
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(this.size / 2, -this.size / 6, this.size / 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'black';
+            ctx.beginPath();
+            ctx.arc(this.size / 2 + 2, -this.size / 6, this.size / 12, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+    }
+
+    function initFishes() {
+        fishes = [];
+        for (let i = 0; i < 6; i++) {
+            let f = new Fish();
+            f.x = Math.random() * canvas.width;
+            fishes.push(f);
+        }
+    }
+
+    function startTimer() {
+        if (gameStarted) return;
+        gameStarted = true;
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            timerEl.textContent = timeLeft;
+
+            if (timeLeft <= 10) {
+                timerEl.classList.add('time-low');
+            }
+
+            if (timeLeft <= 0) {
+                endGame();
+            }
+        }, 1000);
+    }
+
+    function endGame() {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        gameOver = true;
+        statusEl.textContent = "Čas vypršel!";
+        finalScoreEl.textContent = score;
+        gameOverOverlay.classList.add('active');
+    }
+
+    function restartGame() {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        score = 0;
+        timeLeft = GAME_DURATION;
+        gameStarted = false;
+        gameOver = false;
+
+        scoreEl.textContent = score;
+        timerEl.textContent = timeLeft;
+        timerEl.classList.remove('time-low');
+        statusEl.textContent = "Klikni pro nahození!";
+        gameOverOverlay.classList.remove('active');
+
+        rod.x = canvas.width / 2;
+        rod.hookX = rod.x;
+        rod.hookY = 80;
+        rod.state = 'idle';
+        rod.caughtFish = null;
+
+        initFishes();
+    }
+
+    // Ovládání myší (přepočet souřadnic pro responzivní canvas)
+    canvas.addEventListener('mousemove', (e) => {
+        if (gameOver || rod.state !== 'idle') return;
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        rod.x = (e.clientX - rect.left) * scaleX;
+        if (rod.x < 20) rod.x = 20;
+        if (rod.x > canvas.width - 20) rod.x = canvas.width - 20;
+        rod.hookX = rod.x;
+    });
+
+    function triggerAction() {
+        if (gameOver) return;
+        startTimer();
+
+        if (rod.state === 'idle') {
+            rod.state = 'dropping';
+            statusEl.textContent = "Háček klesá...";
+        } else if (rod.state === 'dropping') {
+            rod.state = 'reeling';
+            statusEl.textContent = "Vytahuješ...";
+        }
+    }
+
+    canvas.addEventListener('mousedown', triggerAction);
+    window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+            e.preventDefault();
+            triggerAction();
+        }
+    });
+    restartBtn.addEventListener('click', restartGame);
+
+    function update() {
+        if (gameOver) return;
+
+        if (rod.state === 'dropping') {
+            rod.hookY += rod.speed;
+            if (rod.hookY >= canvas.height - 20) {
+                rod.state = 'reeling';
+            }
+
+            for (let fish of fishes) {
+                if (!fish.caught) {
+                    const dx = rod.hookX - fish.x;
+                    const dy = rod.hookY - fish.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < fish.size) {
+                        fish.caught = true;
+                        rod.caughtFish = fish;
+                        rod.state = 'reeling';
+                        statusEl.textContent = "MÁŠ JI! Vytahuješ rybu!";
+                        break;
+                    }
+                }
+            }
+
+        } else if (rod.state === 'reeling') {
+            rod.hookY -= rod.speed * (rod.caughtFish ? 0.8 : 1.5);
+
+            if (rod.hookY <= 80) {
+                rod.hookY = 80;
+                rod.state = 'idle';
+
+                if (rod.caughtFish) {
+                    score += rod.caughtFish.points;
+                    scoreEl.textContent = score;
+                    statusEl.textContent = `Chyceno! (+${rod.caughtFish.points} bodů)`;
+                    rod.caughtFish.reset();
+                    rod.caughtFish = null;
+                } else {
+                    statusEl.textContent = "Nic jsi nechytil. Zkus to znovu!";
+                }
+            }
+        }
+
+        for (let fish of fishes) {
+            fish.update();
+        }
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Slunce
+        ctx.fillStyle = '#FFD700';
+        ctx.beginPath();
+        ctx.arc(700, 60, 35, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hladina
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, waterLevel);
+        ctx.lineTo(canvas.width, waterLevel);
+        ctx.stroke();
+
+        // Ryby
+        for (let fish of fishes) {
+            fish.draw();
+        }
+
+        // Prut
+        ctx.strokeStyle = '#8B4513';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(rod.x, 0);
+        ctx.lineTo(rod.x, 40);
+        ctx.stroke();
+
+        // Vlasec
+        ctx.strokeStyle = 'white';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(rod.x, 40);
+        ctx.lineTo(rod.hookX, rod.hookY);
+        ctx.stroke();
+
+        // Háček
+        ctx.strokeStyle = '#C0C0C0';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(rod.hookX - 5, rod.hookY, 6, 0, Math.PI, false);
+        ctx.stroke();
+    }
+
+    function gameLoop() {
+        update();
+        draw();
+        requestAnimationFrame(gameLoop);
+    }
+
+    initFishes();
+    gameLoop();
+</script>
+
+</body>
+</html>
