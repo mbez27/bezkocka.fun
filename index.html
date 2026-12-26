@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>bezkocka.fun – Rybářská hra</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(180deg, #87CEEB 0%, #c8ecff 55%, #f6e7c8 55%, #e6d2a8 100%);
+            font-family: 'Segoe UI', Arial, sans-serif;
+            color: #2c3e50;
+            padding: 20px;
+            text-align: center;
+        }
+        header h1 {
+            margin: 0 0 8px 0;
+            font-size: clamp(2.2rem, 5vw, 3.5rem);
+            color: #1a3a5f;
+            text-shadow: 0 2px 0 rgba(255, 255, 255, 0.7);
+            letter-spacing: 1px;
+        }
+        header p {
+            margin: 0 0 24px 0;
+            font-size: 1.15rem;
+            color: #355070;
+        }
+        .stage {
+            position: relative;
+            width: 100%;
+            max-width: 620px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .scene-svg {
+            width: 100%;
+            height: auto;
+            max-width: 560px;
+            display: block;
+            overflow: visible;
+        }
+        .play-btn {
+            position: relative;
+            z-index: 2;
+            margin-top: -86px;
+            padding: 16px 38px;
+            font-size: 1.35rem;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(180deg, #ff8a3d 0%, #e55b17 100%);
+            border: 4px solid #fff;
+            border-radius: 50px;
+            text-decoration: none;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .play-btn:hover {
+            transform: translateY(-2px) scale(1.04);
+            box-shadow: 0 12px 22px rgba(0, 0, 0, 0.3);
+        }
+        .play-btn:active {
+            transform: translateY(1px) scale(0.99);
+        }
+        .paw-overlay {
+            position: relative;
+            z-index: 3;
+            width: 90px;
+            height: 60px;
+            margin-top: -66px;
+            margin-left: 110px;
+            pointer-events: none;
+        }
+        .hint {
+            margin-top: 28px;
+            font-size: 0.95rem;
+            color: #5c4b32;
+        }
+        footer {
+            margin-top: 24px;
+            font-size: 0.9rem;
+            color: #6b5a40;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>bezkocka.fun</h1>
+        <p>Kočička má hlad… pomož jí nachytat čerstvé ryby!</p>
+    </header>
+
+    <main class="stage">
+        <!-- Scéna: Kočička a miska s rybími kostmi -->
+        <svg class="scene-svg" viewBox="0 0 560 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kočička vedle misky s rybími kostmi">
+            <!-- Stíny na podlaze -->
+            <ellipse cx="220" cy="292" rx="110" ry="18" fill="rgba(0,0,0,0.12)"/>
+            <ellipse cx="425" cy="295" rx="75" ry="14" fill="rgba(0,0,0,0.12)"/>
+
+            <!-- KOČIČKA -->
+            <g transform="translate(115, 25)">
+                <!-- Ocas -->
+                <path d="M 35 230 C -25 225, -20 140, 22 155" fill="none" stroke="#f29f4b" stroke-width="20" stroke-linecap="round"/>
+                <path d="M 35 230 C -25 225, -20 140, 22 155" fill="none" stroke="#d97d29" stroke-width="4" stroke-dasharray="10 12" stroke-linecap="round"/>
+
+                <!-- Tělo -->
+                <ellipse cx="105" cy="195" rx="72" ry="74" fill="#f29f4b"/>
+                <!-- Bříško -->
+                <ellipse cx="110" cy="208" rx="40" ry="44" fill="#fff3e0"/>
+
+                <!-- Levá zadní / přední packa -->
+                <ellipse cx="66" cy="256" rx="22" ry="15" fill="#fff3e0"/>
+                <ellipse cx="66" cy="256" rx="22" ry="15" fill="none" stroke="#d97d29" stroke-width="2"/>
+
+                <!-- Hlava -->
+                <circle cx="105" cy="100" r="56" fill="#f29f4b"/>
+
+                <!-- Uši -->
+                <polygon points="58,68 48,18 92,50" fill="#f29f4b"/>
+                <polygon points="62,62 56,28 84,52" fill="#f7b7b7"/>
+                <polygon points="152,68 162,18 118,50" fill="#f29f4b"/>
+                <polygon points="148,62 154,28 126,52" fill="#f7b7b7"/>
+
+                <!-- Pruhy na čele -->
+                <path d="M 93 52 Q 105 64 117 52" fill="none" stroke="#c96f1d" stroke-width="4" stroke-linecap="round"/>
+                <path d="M 98 64 Q 105 70 112 64" fill="none" stroke="#c96f1d" stroke-width="3" stroke-linecap="round"/>
+
+                <!-- Oči -->
+                <circle cx="84" cy="96" r="10" fill="#2c3e50"/>
+                <circle cx="126" cy="96" r="10" fill="#2c3e50"/>
+                <circle cx="87" cy="92" r="3.5" fill="#fff"/>
+                <circle cx="129" cy="92" r="3.5" fill="#fff"/>
+
+                <!-- Tvářičky -->
+                <ellipse cx="68" cy="112" rx="9" ry="5" fill="#f7a8a8" opacity="0.7"/>
+                <ellipse cx="142" cy="112" rx="9" ry="5" fill="#f7a8a8" opacity="0.7"/>
+
+                <!-- Čumáček a tlamička -->
+                <polygon points="99,108 111,108 105,116" fill="#e86f7c"/>
+                <path d="M 105 116 Q 97 126 89 119 M 105 116 Q 113 126 121 119" fill="none" stroke="#4a3728" stroke-width="2.5" stroke-linecap="round"/>
+
+                <!-- Fousky -->
+                <line x1="65" y1="108" x2="32" y2="102" stroke="#4a3728" stroke-width="2" stroke-linecap="round"/>
+                <line x1="65" y1="115" x2="30" y2="117" stroke="#4a3728" stroke-width="2" stroke-linecap="round"/>
+                <line x1="145" y1="108" x2="178" y2="102" stroke="#4a3728" stroke-width="2" stroke-linecap="round"/>
+                <line x1="145" y1="115" x2="180" y2="117" stroke="#4a3728" stroke-width="2" stroke-linecap="round"/>
+            </g>
+
+            <!-- MISKA S RYBÍMI KOSTMI -->
+            <g transform="translate(360, 210)">
+                <!-- Rybí kostra 1 (hlavní) -->
+                <g transform="translate(15, 22) rotate(-14)">
+                    <!-- Páteř -->
+                    <line x1="18" y1="16" x2="72" y2="16" stroke="#f5f5f5" stroke-width="5" stroke-linecap="round"/>
+                    <!-- Žebra -->
+                    <line x1="34" y1="6" x2="34" y2="26" stroke="#f5f5f5" stroke-width="3.5" stroke-linecap="round"/>
+                    <line x1="46" y1="7" x2="46" y2="25" stroke="#f5f5f5" stroke-width="3.5" stroke-linecap="round"/>
+                    <line x1="58" y1="8" x2="58" y2="24" stroke="#f5f5f5" stroke-width="3.5" stroke-linecap="round"/>
+                    <!-- Hlava ryby (kost) -->
+                    <path d="M 22 4 C 4 6, 4 26, 22 28 L 22 4 Z" fill="#f5f5f5" stroke="#d0d7de" stroke-width="1.5"/>
+                    <circle cx="15" cy="14" r="2.2" fill="#2c3e50"/>
+                    <!-- Ocas -->
+                    <polygon points="70,16 86,6 82,16 86,26" fill="#f5f5f5" stroke="#d0d7de" stroke-width="1.5"/>
+                </g>
+
+                <!-- Rybí kostra 2 (menší, vykukující) -->
+                <g transform="translate(48, 8) rotate(22) scale(0.8)">
+                    <line x1="18" y1="16" x2="66" y2="16" stroke="#eef2f6" stroke-width="5" stroke-linecap="round"/>
+                    <line x1="34" y1="6" x2="34" y2="26" stroke="#eef2f6" stroke-width="3.5" stroke-linecap="round"/>
+                    <line x1="46" y1="7" x2="46" y2="25" stroke="#eef2f6" stroke-width="3.5" stroke-linecap="round"/>
+                    <path d="M 22 4 C 4 6, 4 26, 22 28 L 22 4 Z" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1.5"/>
+                    <circle cx="15" cy="14" r="2.2" fill="#2c3e50"/>
+                    <polygon points="64,16 80,6 76,16 80,26" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1.5"/>
+                </g>
+
+                <!-- Vnitřek misky (vrchní okraj) -->
+                <ellipse cx="65" cy="40" rx="60" ry="15" fill="#2980b9" stroke="#1f5f8b" stroke-width="3"/>
+
+                <!-- Tělo misky -->
+                <path d="M 5 40 L 18 78 C 22 86, 108 86, 112 78 L 125 40 Z" fill="#e74c3c" stroke="#c0392b" stroke-width="3"/>
+                <!-- Lesk na misce -->
+                <path d="M 24 52 L 31 73" stroke="rgba(255,255,255,0.45)" stroke-width="5" stroke-linecap="round"/>
+                <!-- Nápis / symbol rybičky na misce -->
+                <text x="65" y="68" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold" letter-spacing="1">MŇAM</text>
+            </g>
+        </svg>
+
+        <!-- Tlačítko Chytit rybu -->
+        <a href="rybareni.html" class="play-btn">Chytit rybu</a>
+
+        <!-- Tlapka položená na tlačítku -->
+        <svg class="paw-overlay" viewBox="0 0 90 60" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- Natažená nožička -->
+            <path d="M 18 0 Q 25 22 45 28" fill="none" stroke="#f29f4b" stroke-width="26" stroke-linecap="round"/>
+            <!-- Tlapka -->
+            <ellipse cx="52" cy="34" rx="22" ry="17" fill="#fff3e0" stroke="#d97d29" stroke-width="2.5"/>
+            <!-- Polštářky / prstíky -->
+            <ellipse cx="42" cy="45" rx="5.5" ry="4" fill="#f7b7b7"/>
+            <ellipse cx="53" cy="47" rx="5.5" ry="4" fill="#f7b7b7"/>
+            <ellipse cx="64" cy="44" rx="5.5" ry="4" fill="#f7b7b7"/>
+            <ellipse cx="52" cy="35" rx="7" ry="5" fill="#f7b7b7"/>
+        </svg>
+
+        <div class="hint">Klikni na tlačítko a začni chytat!</div>
+    </main>
+
+    <footer>© 2026 bezkocka.fun</footer>
+
+</body>
+</html>
