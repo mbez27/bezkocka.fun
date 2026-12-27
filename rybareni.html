@@ -57,6 +57,37 @@
             display: block;
         }
 
+        /* Tlačítko ztlumení hudby vpravo nahoře */
+        .mute-toggle {
+            position: fixed;
+            top: 14px;
+            right: 14px;
+            z-index: 1000;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 15px;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            border-radius: 999px;
+            background: rgba(31, 45, 59, 0.88);
+            color: #fff;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(4px);
+            transition: transform 0.15s ease, background-color 0.2s ease, opacity 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .mute-toggle:hover {
+            background: rgba(45, 65, 85, 0.96);
+            transform: translateY(-1px);
+        }
+        .mute-toggle.muted {
+            opacity: 0.78;
+        }
+
         /* Pozadí a vysouvací panel menu */
         .menu-backdrop {
             position: fixed;
@@ -221,7 +252,7 @@
             height: auto;
             border: 4px solid #34495e;
             border-radius: 10px;
-            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
             cursor: crosshair;
             background: linear-gradient(to bottom, #87CEEB 0%, #87CEEB 25%, #1E90FF 25%, #00008B 100%);
             touch-action: none;
@@ -308,6 +339,10 @@
         <span>Hry</span>
     </button>
 
+    <!-- Tlačítko ztlumení hudby vpravo nahoře -->
+    <button class="mute-toggle" id="muteToggle" type="button" aria-pressed="false" aria-label="Ztlumit hudbu">🔊 Hudba</button>
+    <audio id="bgMusic" src="hudba.mp3" loop preload="auto"></audio>
+
     <div class="menu-backdrop" id="menuBackdrop"></div>
 
     <nav class="games-menu" id="gamesMenu" aria-label="Menu her" aria-hidden="true">
@@ -382,11 +417,12 @@
 
     menuToggle.addEventListener('click', () => {
         setMenuOpen(!gamesMenu.classList.contains('open'));
+        menuToggle.blur();
     });
     menuClose.addEventListener('click', () => setMenuOpen(false));
     menuBackdrop.addEventListener('click', () => setMenuOpen(false));
 
-    // Herní logika
+    // Herní prvky
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
     const scoreEl = document.getElementById('score');
@@ -406,6 +442,56 @@
     let isTouchAiming = false;
     let activePointerId = null;
     let lastTime = 0;
+
+    // Hudba na pozadí a tlačítko ztlumení
+    const bgMusic = document.getElementById('bgMusic');
+    const muteToggle = document.getElementById('muteToggle');
+    const MUTE_KEY = 'bezkockaMusicMuted';
+
+    bgMusic.volume = 0.4; // Výchozí hlasitost (0.0 až 1.0)
+    let isMuted = false;
+    try {
+        isMuted = localStorage.getItem(MUTE_KEY) === 'true';
+    } catch (err) {
+        isMuted = false;
+    }
+
+    function updateMuteButton() {
+        bgMusic.muted = isMuted;
+        muteToggle.textContent = isMuted ? '🔇 Ztlumeno' : '🔊 Hudba';
+        muteToggle.setAttribute('aria-pressed', String(isMuted));
+        muteToggle.setAttribute('aria-label', isMuted ? 'Zapnout hudbu' : 'Ztlumit hudbu');
+        muteToggle.classList.toggle('muted', isMuted);
+    }
+
+    function playMusic() {
+        if (isMuted || gameOver) return;
+        const p = bgMusic.play();
+        if (p !== undefined) {
+            p.catch(() => {
+                // Prohlížeč přehrání nepovolil nebo chybí soubor hudba.mp3
+            });
+        }
+    }
+
+    muteToggle.addEventListener('click', () => {
+        isMuted = !isMuted;
+        try {
+            localStorage.setItem(MUTE_KEY, String(isMuted));
+        } catch (err) {
+            // Ignorovat, pokud prohlížeč blokuje localStorage
+        }
+        updateMuteButton();
+
+        if (isMuted) {
+            bgMusic.pause();
+        } else if (!gameOver) {
+            playMusic();
+        }
+        muteToggle.blur();
+    });
+
+    updateMuteButton();
 
     const waterLevel = canvas.height * 0.25;
 
@@ -497,6 +583,7 @@
     function startTimer() {
         if (gameStarted) return;
         gameStarted = true;
+        playMusic();
         timerInterval = setInterval(() => {
             timeLeft--;
             timerEl.textContent = timeLeft;
@@ -517,6 +604,7 @@
         gameOver = true;
         isTouchAiming = false;
         activePointerId = null;
+        bgMusic.pause();
         statusEl.textContent = "Čas vypršel!";
         finalScoreEl.textContent = score;
         gameOverOverlay.classList.add('active');
@@ -531,6 +619,11 @@
         gameOver = false;
         isTouchAiming = false;
         activePointerId = null;
+
+        bgMusic.pause();
+        if (bgMusic.readyState >= 1) {
+            bgMusic.currentTime = 0;
+        }
 
         scoreEl.textContent = score;
         timerEl.textContent = timeLeft;

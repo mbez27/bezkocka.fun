@@ -583,14 +583,14 @@
     }
     .dg-captcha-grid {
         position: absolute;
-        top: 13.5%;
+        top: 17%;
         left: 0.5%;
         right: 0.5%;
         bottom: 0.5%;
         display: grid;
         grid-template-columns: repeat(3, 1fr);
         grid-template-rows: repeat(3, 1fr);
-        gap: 1%;
+        gap: 0.5%;
     }
     .dg-tile {
         appearance: none;
@@ -885,10 +885,9 @@
         });
     });
 
-    verifyBtn.addEventListener('click', () => {
-        const isCorrect =
-            selected.size === CORRECT_TILES.length &&
-            CORRECT_TILES.every((i) => selected.has(i));
+        verifyBtn.addEventListener('click', () => {
+        const hasWrong = [...selected].some((i) => !CORRECT_TILES.includes(i));
+        const isCorrect = !hasWrong && selected.size === CORRECT_TILES.length;
 
         if (isCorrect) {
             sessionStorage.setItem(STORAGE_KEY, 'true');
@@ -908,12 +907,17 @@
             }, 600);
         } else {
             msg.className = 'dg-captcha-msg dg-error';
-            msg.textContent = 'Špatný výběr! Zkus vybrat jen Davida Gilmoura.';
+            if (!hasWrong && selected.size < CORRECT_TILES.length) {
+                msg.textContent = 'Vyber všechny Davidy Gilmoury.';
+            } else {
+                msg.textContent = 'Špatný výběr! Zkus vybrat jen Davida Gilmoura.';
+            }
             card.classList.remove('dg-shake');
             void card.offsetWidth;
             card.classList.add('dg-shake');
         }
     });
+
 })();
 </script>
 <!-- === VYSKAKOVACÍ CAPTCHA OVĚŘENÍ S VIDEEM (konec) === -->
