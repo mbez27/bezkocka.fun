@@ -1,0 +1,1720 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cesta do Agarthy – bezkocka.fun</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            padding: 64px 16px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100dvh;
+            background: radial-gradient(circle at top, #2d1b4e 0%, #151226 100%);
+            font-family: 'Segoe UI', Arial, sans-serif;
+            color: #fff;
+            user-select: none;
+            -webkit-user-select: none;
+            overscroll-behavior: none;
+        }
+
+        /* Tlačítko menu vlevo nahoře (shodné s ostatními stránkami) */
+        .menu-toggle {
+            position: fixed;
+            top: 14px;
+            left: 14px;
+            z-index: 1000;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 15px;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            border-radius: 999px;
+            background: rgba(31, 45, 59, 0.88);
+            color: #fff;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(4px);
+            transition: transform 0.15s ease, background-color 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .menu-toggle:hover {
+            background: rgba(45, 65, 85, 0.96);
+            transform: translateY(-1px);
+        }
+        .menu-toggle svg {
+            width: 19px;
+            height: 19px;
+            display: block;
+        }
+
+        /* Tlačítko ztlumení hudby vpravo nahoře */
+        .mute-toggle {
+            position: fixed;
+            top: 14px;
+            right: 14px;
+            z-index: 1000;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 15px;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            border-radius: 999px;
+            background: rgba(31, 45, 59, 0.88);
+            color: #fff;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(4px);
+            transition: transform 0.15s ease, background-color 0.2s ease, opacity 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .mute-toggle:hover {
+            background: rgba(45, 65, 85, 0.96);
+            transform: translateY(-1px);
+        }
+        .mute-toggle.muted {
+            opacity: 0.78;
+        }
+
+        /* Pozadí a vysouvací panel menu */
+        .menu-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 1001;
+            background: rgba(0, 0, 0, 0.45);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+        }
+        .menu-backdrop.open {
+            opacity: 1;
+            visibility: visible;
+        }
+        .games-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1002;
+            width: min(290px, 82vw);
+            height: 100vh;
+            height: 100dvh;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            text-align: left;
+            background: #1f2d3b;
+            border-right: 1px solid #34495e;
+            box-shadow: 6px 0 24px rgba(0, 0, 0, 0.45);
+            transform: translateX(-100%);
+            visibility: hidden;
+            transition: transform 0.25s ease, visibility 0.25s ease;
+            overflow-y: auto;
+        }
+        .games-menu.open {
+            transform: translateX(0);
+            visibility: visible;
+        }
+        .menu-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 12px;
+            margin-bottom: 4px;
+            border-bottom: 1px solid #34495e;
+        }
+        .menu-brand {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #FFD700;
+        }
+        .menu-close {
+            width: 36px;
+            height: 36px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 1.5rem;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .menu-close:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .menu-section-title {
+            margin: 10px 4px 2px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #95a5a6;
+        }
+        .menu-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .menu-link,
+        .menu-soon {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .menu-link {
+            color: #ecf0f1;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: background-color 0.15s ease, transform 0.15s ease;
+        }
+        .menu-link:hover {
+            background: rgba(255, 255, 255, 0.14);
+            transform: translateX(2px);
+        }
+        .menu-link.active {
+            background: rgba(186, 104, 255, 0.18);
+            color: #e2b8ff;
+            border-color: rgba(186, 104, 255, 0.5);
+            border-left: 5px solid #b55cff;
+        }
+        .menu-soon {
+            color: #95a5a6;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1.5px dashed rgba(255, 255, 255, 0.18);
+            cursor: default;
+        }
+        .menu-badge {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.12);
+            color: #cfd8dc;
+            flex-shrink: 0;
+        }
+        .menu-footer {
+            margin-top: auto;
+            padding-top: 14px;
+            border-top: 1px solid #34495e;
+            font-size: 0.85rem;
+            color: #95a5a6;
+        }
+
+        /* Horní lišta hry */
+        #game-info {
+            display: flex;
+            gap: 8px 20px;
+            font-size: 19px;
+            margin-bottom: 10px;
+            text-align: center;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 800px;
+            width: 100%;
+            align-items: center;
+        }
+        .lives-display {
+            letter-spacing: 2px;
+        }
+        .status-portal {
+            color: #d99bff;
+            font-weight: 700;
+        }
+        .status-agartha {
+            color: #ffd76a;
+            font-weight: 700;
+        }
+
+        /* Herní plocha */
+        #game-container {
+            position: relative;
+            width: 800px;
+            max-width: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+            border: 4px solid #4c2e7a;
+            background: #140f26;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            cursor: ew-resize;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Úvodní a Game Over překryvy */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(16, 11, 32, 0.88);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px;
+            overflow-y: auto;
+            text-align: center;
+        }
+        .overlay.active {
+            display: flex;
+        }
+        .overlay-content {
+            margin: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            max-width: 600px;
+        }
+        .overlay h2 {
+            margin: 0;
+            font-size: clamp(24px, 5vw, 36px);
+            color: #e0b3ff;
+            text-shadow: 0 0 18px rgba(181, 92, 255, 0.6);
+        }
+        .overlay.gameover h2 {
+            color: #ff7b7b;
+            text-shadow: none;
+        }
+        .overlay p {
+            margin: 0;
+            font-size: clamp(13px, 2.8vw, 16px);
+            color: #e8e0f5;
+            line-height: 1.4;
+        }
+
+        /* Výběr postaviček */
+        .char-section-label {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #d7b8ff;
+            margin-top: 2px;
+        }
+        .char-grid {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            width: 100%;
+        }
+        .char-card {
+            appearance: none;
+            -webkit-appearance: none;
+            position: relative;
+            width: 126px;
+            padding: 10px 8px 9px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 7px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 2.5px solid rgba(255, 255, 255, 0.22);
+            border-radius: 14px;
+            color: #f3ecff;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.14s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .char-card:hover {
+            background: rgba(255, 255, 255, 0.13);
+            transform: translateY(-2px);
+        }
+        .char-card.selected {
+            background: rgba(181, 92, 255, 0.25);
+            border-color: #ffe066;
+            box-shadow: 0 0 18px rgba(255, 224, 102, 0.45);
+            transform: translateY(-2px) scale(1.03);
+        }
+        .char-card.selected::after {
+            content: "✓";
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #ffe066;
+            color: #21103a;
+            font-size: 13px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+        }
+        .char-avatar {
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #311d55;
+            border: 3px solid rgba(255, 255, 255, 0.5);
+            font-size: 22px;
+            font-weight: 800;
+            color: #fff;
+        }
+        .char-card.selected .char-avatar {
+            border-color: #ffe066;
+        }
+        .char-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .char-name {
+            line-height: 1.15;
+            text-align: center;
+        }
+
+        /* Legenda předmětů */
+        .legend-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px 28px;
+        }
+        .legend-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+        .legend-label {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .legend-label.bad {
+            color: #ff7b7b;
+        }
+        .legend-label.good {
+            color: #7effa6;
+        }
+        .legend-icons {
+            display: flex;
+            gap: 7px;
+        }
+        .legend-chip {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            font-size: 15px;
+            font-weight: 700;
+            background: #24193d;
+        }
+        .legend-chip.bad {
+            border: 2.5px solid #ff4d4d;
+            box-shadow: 0 0 8px rgba(255, 77, 77, 0.45);
+        }
+        .legend-chip.good {
+            border: 2.5px solid #38ef7d;
+            box-shadow: 0 0 8px rgba(56, 239, 125, 0.45);
+        }
+        .legend-chip img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* Tlačítka akcí */
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 2px;
+        }
+        .action-btn {
+            padding: clamp(9px, 2.2vw, 12px) clamp(20px, 5vw, 32px);
+            font-size: clamp(14px, 3.6vw, 18px);
+            font-weight: 800;
+            color: #fff;
+            background: linear-gradient(135deg, #9b30ff 0%, #6a11cb 100%);
+            border: 2px solid rgba(255, 255, 255, 0.65);
+            border-radius: 999px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(155, 48, 255, 0.45);
+            transition: transform 0.12s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .action-btn:hover {
+            transform: scale(1.04);
+            box-shadow: 0 8px 24px rgba(181, 92, 255, 0.65);
+        }
+        .action-btn:active {
+            transform: scale(0.97);
+        }
+        .action-btn.secondary {
+            background: rgba(25, 16, 44, 0.85);
+            border-color: rgba(255, 255, 255, 0.45);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+        }
+        .action-btn.secondary:hover {
+            background: rgba(45, 28, 78, 0.95);
+        }
+
+        /* Kompaktní lišta v Agarthě */
+        .agartha-top-badge,
+        .agartha-bottom-bar {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            display: none;
+            z-index: 5;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+        .agartha-top-badge.active,
+        .agartha-bottom-bar.active {
+            display: flex;
+        }
+        .agartha-top-badge {
+            top: clamp(8px, 2vw, 14px);
+            padding: clamp(5px, 1.4vw, 8px) clamp(14px, 3vw, 22px);
+            border-radius: 999px;
+            background: rgba(24, 12, 46, 0.72);
+            border: 1.5px solid rgba(224, 179, 255, 0.65);
+            color: #f3e0ff;
+            font-size: clamp(12px, 3.2vw, 20px);
+            font-weight: 800;
+            text-shadow: 0 0 12px rgba(181, 92, 255, 0.8);
+            backdrop-filter: blur(4px);
+            pointer-events: none;
+        }
+        .agartha-bottom-bar {
+            bottom: clamp(8px, 2vw, 14px);
+        }
+        .agartha-bottom-bar .action-btn {
+            padding: clamp(6px, 1.7vw, 10px) clamp(13px, 3.4vw, 22px);
+            font-size: clamp(11px, 2.8vw, 15px);
+        }
+
+        .instructions {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #cabce0;
+            text-align: center;
+            max-width: 800px;
+            line-height: 1.4;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 64px 10px 12px;
+            }
+            #game-info {
+                font-size: 15px;
+            }
+            #game-info .status-wrap {
+                flex-basis: 100%;
+                min-height: 1.3em;
+                font-size: 14px;
+            }
+            /* Na mobilu se výběr postavy / Game Over zobrazí pohodlně na celou šířku */
+            #game-container.modal-open canvas {
+                display: none;
+            }
+            #game-container.modal-open .overlay.active {
+                position: relative;
+                inset: auto;
+                padding: 20px 14px;
+            }
+            .char-grid {
+                gap: 10px;
+            }
+            .char-card {
+                width: calc(33.33% - 7px);
+                min-width: 88px;
+                padding: 9px 5px 8px;
+                font-size: 13px;
+            }
+            .char-avatar {
+                width: 56px;
+                height: 56px;
+            }
+            .instructions {
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Tlačítko menu vlevo nahoře -->
+    <button class="menu-toggle" id="menuToggle" type="button" aria-label="Otevřít menu her" aria-expanded="false" aria-controls="gamesMenu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <line x1="3" y1="12" x2="21" y2="12"/>
+            <line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+        <span>Hry</span>
+    </button>
+
+    <!-- Tlačítko ztlumení hudby vpravo nahoře -->
+    <button class="mute-toggle" id="muteToggle" type="button" aria-pressed="false" aria-label="Ztlumit hudbu">🔊 Hudba</button>
+    <audio id="gameMusic" src="hudba2.mp3" loop preload="auto"></audio>
+    <audio id="winMusic" src="hudba3.mp3" loop preload="auto"></audio>
+
+    <div class="menu-backdrop" id="menuBackdrop"></div>
+
+    <nav class="games-menu" id="gamesMenu" aria-label="Menu her" aria-hidden="true">
+        <div class="menu-header">
+            <span class="menu-brand">bezkocka.fun</span>
+            <button class="menu-close" id="menuClose" type="button" aria-label="Zavřít menu">&times;</button>
+        </div>
+
+        <ul class="menu-list">
+            <li><a href="index.html" class="menu-link"><span>🏠 Úvod</span></a></li>
+        </ul>
+
+        <div class="menu-section-title">Hry</div>
+        <ul class="menu-list">
+            <li><a href="rybareni.html" class="menu-link"><span>🎣 Chytit rybu</span></a></li>
+            <li><a href="agartha.html" class="menu-link active"><span>🌌 Cesta do Agarthy</span></a></li>
+
+            <!-- Pro novou hru zkopíruj tento řádek a uprav odkaz i název:
+            <li><a href="nazev-hry.html" class="menu-link"><span>🎮 Název hry</span></a></li>
+            -->
+
+            <li>
+                <div class="menu-soon" aria-disabled="true">
+                    <span>🐾 Další hra</span>
+                    <span class="menu-badge">Brzy</span>
+                </div>
+            </li>
+        </ul>
+
+        <div class="menu-footer">© 2026 bezkocka.fun</div>
+    </nav>
+
+    <div id="game-info">
+        <div>Body: <span id="score">0</span> / <span id="targetScore">100</span></div>
+        <div>Životy: <span id="lives" class="lives-display">❤️❤️❤️</span></div>
+        <div class="status-wrap">Stav: <span id="status">Vyber si postavičku!</span></div>
+    </div>
+
+    <div id="game-container" class="modal-open">
+        <canvas id="gameCanvas" width="800" height="500"></canvas>
+
+        <!-- Startovací obrazovka s výběrem postavičky -->
+        <div class="overlay active" id="startOverlay">
+            <div class="overlay-content">
+                <h2>Cesta do Agarthy</h2>
+                <p>Sbírej správné předměty, vyhýbej se nástrahám a otevři fialový portál!</p>
+
+                <div class="char-section-label">Vyber si postavičku</div>
+                <div class="char-grid" id="charGrid">
+                    <button type="button" class="char-card selected" data-char-index="0" aria-pressed="true">
+                        <span class="char-avatar" style="background:#3b82f6;">
+                            <img src="ashtar.png" alt="Ashtar" onerror="this.parentElement.textContent='A'">
+                        </span>
+                        <span class="char-name">Ashtar</span>
+                    </button>
+                    <button type="button" class="char-card" data-char-index="1" aria-pressed="false">
+                        <span class="char-avatar" style="background:#8b5cf6;">
+                            <img src="yakub.png" alt="Yakub" onerror="this.parentElement.textContent='Y'">
+                        </span>
+                        <span class="char-name">Yakub</span>
+                    </button>
+                    <button type="button" class="char-card" data-char-index="2" aria-pressed="false">
+                        <span class="char-avatar" style="background:#ca8a04;">
+                            <img src="loganpaul.png" alt="Logan Paul" onerror="this.parentElement.textContent='LP'">
+                        </span>
+                        <span class="char-name">Logan Paul</span>
+                    </button>
+                </div>
+
+                <div class="legend-row">
+                    <div class="legend-group">
+                        <span class="legend-label bad">Vyhni se</span>
+                        <div class="legend-icons">
+                            <div class="legend-chip bad"><img src="obrazek1.png" alt="Goy slop" onerror="this.parentElement.textContent='!'"></div>
+                            <div class="legend-chip bad"><img src="obrazek2.png" alt="Goy slop 2" onerror="this.parentElement.textContent='!'"></div>
+                            <div class="legend-chip bad"><img src="obrazek3.png" alt="Goy slop 3" onerror="this.parentElement.textContent='!'"></div>
+                        </div>
+                    </div>
+                    <div class="legend-group">
+                        <span class="legend-label good">Sbírej (+10)</span>
+                        <div class="legend-icons">
+                            <div class="legend-chip good"><img src="obrazek4.png" alt="Monster" onerror="this.parentElement.textContent='★'"></div>
+                            <div class="legend-chip good"><img src="obrazek5.png" alt="Syrová játra" onerror="this.parentElement.textContent='★'"></div>
+                            <div class="legend-chip good"><img src="obrazek6.png" alt="Syrová vejce" onerror="this.parentElement.textContent='★'"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="action-btn" id="startBtn" type="button">Hrát!</button>
+            </div>
+        </div>
+
+        <!-- Konec hry při ztrátě všech životů -->
+        <div class="overlay gameover" id="gameOverOverlay">
+            <div class="overlay-content">
+                <h2>Došly ti životy!</h2>
+                <p>Získal jsi <strong id="finalScore">0</strong> bodů. Zkus to znovu a dostaň se do Agarthy!</p>
+                <div class="btn-row">
+                    <button class="action-btn" id="restartBtn" type="button">Hrát znovu</button>
+                    <button class="action-btn secondary" id="gameOverCharBtn" type="button">Změnit postavu</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lehká lišta po teleportaci do Agarthy -->
+        <div class="agartha-top-badge" id="agarthaTopBadge">✨ Vítej v Agarthě! ✨</div>
+        <div class="agartha-bottom-bar" id="agarthaBottomBar">
+            <button class="action-btn" id="agarthaRestartBtn" type="button">Hrát znovu</button>
+            <button class="action-btn secondary" id="agarthaCharBtn" type="button">Změnit postavu</button>
+        </div>
+    </div>
+
+    <div class="instructions">
+        <strong>PC:</strong> Šipky ← → (nebo A / D), případně pohyb myší. V Agarthě mezerník pro vyšší skok.<br>
+        <strong>Mobil:</strong> Táhni prstem po ploše doleva a doprava. V Agarthě ťukni pro vyšší skok.
+    </div>
+
+<script>
+    // === MENU ===
+    const menuToggle = document.getElementById('menuToggle');
+    const menuClose = document.getElementById('menuClose');
+    const gamesMenu = document.getElementById('gamesMenu');
+    const menuBackdrop = document.getElementById('menuBackdrop');
+
+    function setMenuOpen(isOpen) {
+        gamesMenu.classList.toggle('open', isOpen);
+        menuBackdrop.classList.toggle('open', isOpen);
+        menuToggle.setAttribute('aria-expanded', String(isOpen));
+        gamesMenu.setAttribute('aria-hidden', String(!isOpen));
+        if (isOpen) {
+            keys.left = false;
+            keys.right = false;
+            isDragging = false;
+        }
+    }
+
+    menuToggle.addEventListener('click', () => {
+        setMenuOpen(!gamesMenu.classList.contains('open'));
+        menuToggle.blur();
+    });
+    menuClose.addEventListener('click', () => setMenuOpen(false));
+    menuBackdrop.addEventListener('click', () => setMenuOpen(false));
+
+    // === NASTAVENÍ HRY ===
+    const TARGET_SCORE = 100;    // Po kolika bodech se otevře fialový portál
+    const MAX_LIVES = 3;         // Počet životů
+    const POINTS_PER_ITEM = 10;  // Body za jeden sebraný předmět
+
+    // === NAČTENÍ OBRÁZKŮ ===
+    function loadImage(src) {
+        const img = new Image();
+        img.src = src;
+        return img;
+    }
+    function isImgReady(img) {
+        return img && img.complete && img.naturalWidth > 0;
+    }
+
+    const CHARACTERS = [
+        { id: 'ashtar', name: 'Ashtar', src: 'ashtar.png', fallback: 'A', bg: '#3b82f6' },
+        { id: 'yakub', name: 'Yakub', src: 'yakub.png', fallback: 'Y', bg: '#8b5cf6' },
+        { id: 'logan', name: 'Logan Paul', src: 'loganpaul.png', fallback: 'LP', bg: '#ca8a04' }
+    ];
+    CHARACTERS.forEach((ch) => {
+        ch.img = loadImage(ch.src);
+    });
+    let selectedCharIndex = 0;
+
+    function getSelectedChar() {
+        return CHARACTERS[selectedCharIndex];
+    }
+
+    const agarthaImg = loadImage('agartha.jpg');
+    const badImgs = [
+        loadImage('obrazek1.png'),
+        loadImage('obrazek2.png'),
+        loadImage('obrazek3.png')
+    ];
+    const goodImgs = [
+        loadImage('obrazek4.png'),
+        loadImage('obrazek5.png'),
+        loadImage('obrazek6.png')
+    ];
+
+    // === HUDBA A ZTLUMENÍ ===
+    const gameMusic = document.getElementById('gameMusic');
+    const winMusic = document.getElementById('winMusic');
+    const muteToggle = document.getElementById('muteToggle');
+    const MUTE_KEY = 'bezkockaMusicMuted';
+
+    gameMusic.volume = 0.4; // Hlasitost hudby během hry (0.0 až 1.0)
+    winMusic.volume = 0.5;  // Hlasitost hudby při výhře v Agarthě
+
+    let isMuted = false;
+    try {
+        isMuted = localStorage.getItem(MUTE_KEY) === 'true';
+    } catch (err) {
+        isMuted = false;
+    }
+
+    let winUnlocked = false;
+    let inWinMusicPhase = false;
+
+    function updateMuteButton() {
+        gameMusic.muted = isMuted;
+        winMusic.muted = isMuted;
+        muteToggle.textContent = isMuted ? '🔇 Ztlumeno' : '🔊 Hudba';
+        muteToggle.setAttribute('aria-pressed', String(isMuted));
+        muteToggle.setAttribute('aria-label', isMuted ? 'Zapnout hudbu' : 'Ztlumit hudbu');
+        muteToggle.classList.toggle('muted', isMuted);
+    }
+
+    function stopTrack(audio) {
+        audio.pause();
+        if (audio.readyState >= 1) {
+            audio.currentTime = 0;
+        }
+    }
+
+    function stopAllMusic() {
+        inWinMusicPhase = false;
+        stopTrack(gameMusic);
+        stopTrack(winMusic);
+    }
+
+    function playTrack(audio) {
+        if (isMuted) return;
+        audio.muted = false;
+        const p = audio.play();
+        if (p !== undefined) {
+            p.catch(() => {
+                // Prohlížeč přehrání nepovolil nebo chybí soubor mp3
+            });
+        }
+    }
+
+    // Odemkne hudbu výhry (hudba3.mp3) při kliknutí na "Hrát!" (důležité hlavně na mobilu)
+    function unlockWinMusic() {
+        if (winUnlocked) return;
+        winMusic.muted = true;
+        const p = winMusic.play();
+        if (p !== undefined) {
+            p.then(() => {
+                if (!inWinMusicPhase) {
+                    winMusic.pause();
+                    if (winMusic.readyState >= 1) {
+                        winMusic.currentTime = 0;
+                    }
+                }
+                winMusic.muted = isMuted;
+                winUnlocked = true;
+            }).catch(() => {
+                winMusic.muted = isMuted;
+            });
+        }
+    }
+
+    function startGameMusic() {
+        inWinMusicPhase = false;
+        stopTrack(winMusic);
+        if (gameMusic.readyState >= 1) {
+            gameMusic.currentTime = 0;
+        }
+        playTrack(gameMusic);
+    }
+
+    function startWinMusic() {
+        inWinMusicPhase = true;
+        stopTrack(gameMusic);
+        if (winMusic.readyState >= 1) {
+            winMusic.currentTime = 0;
+        }
+        playTrack(winMusic);
+    }
+
+    muteToggle.addEventListener('click', () => {
+        isMuted = !isMuted;
+        try {
+            localStorage.setItem(MUTE_KEY, String(isMuted));
+        } catch (err) {
+            // Ignorovat, pokud prohlížeč blokuje localStorage
+        }
+        updateMuteButton();
+
+        if (isMuted) {
+            gameMusic.pause();
+            winMusic.pause();
+        } else {
+            if (inWinMusicPhase) {
+                playTrack(winMusic);
+            } else if (gameState === 'playing' || gameState === 'portal' || gameState === 'teleporting') {
+                playTrack(gameMusic);
+            }
+        }
+        muteToggle.blur();
+    });
+
+    updateMuteButton();
+
+    // === PRVKY DOM ===
+    const gameContainer = document.getElementById('game-container');
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const targetScoreEl = document.getElementById('targetScore');
+    const livesEl = document.getElementById('lives');
+    const statusEl = document.getElementById('status');
+    const startOverlay = document.getElementById('startOverlay');
+    const startBtn = document.getElementById('startBtn');
+    const charCards = document.querySelectorAll('.char-card');
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const finalScoreEl = document.getElementById('finalScore');
+    const restartBtn = document.getElementById('restartBtn');
+    const gameOverCharBtn = document.getElementById('gameOverCharBtn');
+    const agarthaTopBadge = document.getElementById('agarthaTopBadge');
+    const agarthaBottomBar = document.getElementById('agarthaBottomBar');
+    const agarthaRestartBtn = document.getElementById('agarthaRestartBtn');
+    const agarthaCharBtn = document.getElementById('agarthaCharBtn');
+
+    targetScoreEl.textContent = TARGET_SCORE;
+
+    // Výběr postavičky
+    charCards.forEach((card) => {
+        card.addEventListener('click', () => {
+            selectedCharIndex = Number(card.dataset.charIndex);
+            charCards.forEach((c) => {
+                const isSel = c === card;
+                c.classList.toggle('selected', isSel);
+                c.setAttribute('aria-pressed', String(isSel));
+            });
+            setStatus(`Vybráno: ${getSelectedChar().name}`);
+        });
+    });
+
+    // === STAV HRY ===
+    // 'start' | 'playing' | 'portal' | 'teleporting' | 'agartha' | 'gameover'
+    let gameState = 'start';
+    let score = 0;
+    let lives = MAX_LIVES;
+    let lastTime = 0;
+    let globalTime = 0;
+    let screenShake = 0;
+    let hitFlash = 0;
+    let teleportProgress = 0;
+    let teleportSwapped = false;
+    let spawnTimer = 38;
+    let consecutiveBad = 0;
+
+    // Hráč
+    const GROUND_PLAY_Y = canvas.height - 62;
+    const GROUND_AGARTHA_Y = canvas.height - 102;
+
+    const player = {
+        x: canvas.width / 2,
+        y: GROUND_PLAY_Y,
+        radius: 34,
+        hitRadius: 26,
+        speed: 7.5,
+        invuln: 0,
+        vy: 0,
+        scaleX: 1,
+        scaleY: 1,
+        facing: 1
+    };
+
+    // Kruhový fialový portál
+    const portal = {
+        active: false,
+        x: canvas.width / 2,
+        y: 120,
+        targetY: GROUND_PLAY_Y - 12,
+        radius: 54,
+        scale: 0,
+        rotation: 0
+    };
+
+    let items = [];
+    let particles = [];
+    let floatingTexts = [];
+
+    // Hvězdy na pozadí cesty
+    const stars = Array.from({ length: 55 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 2 + 0.8,
+        speed: Math.random() * 1.8 + 0.5,
+        alpha: Math.random() * 0.65 + 0.25
+    }));
+
+    // === OVLÁDÁNÍ ===
+    const keys = { left: false, right: false };
+    let pointerTargetX = null;
+    let isDragging = false;
+    let activePointerId = null;
+
+    function getCanvasX(e) {
+        const rect = canvas.getBoundingClientRect();
+        const innerWidth = canvas.clientWidth || rect.width;
+        const scaleX = canvas.width / innerWidth;
+        let x = (e.clientX - rect.left - canvas.clientLeft) * scaleX;
+        const pad = player.radius + 8;
+        if (x < pad) x = pad;
+        if (x > canvas.width - pad) x = canvas.width - pad;
+        return x;
+    }
+
+    function boostAgarthaJump() {
+        if (gameState !== 'agartha') return;
+        if (player.y >= GROUND_AGARTHA_Y - 6) {
+            player.vy = -12.6;
+            player.scaleX = 0.8;
+            player.scaleY = 1.24;
+            spawnBurst(player.x, GROUND_AGARTHA_Y + player.radius * 0.7, '#d99bff', 12, 3.8);
+        }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+        if (gamesMenu.classList.contains('open')) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+        if (gameState === 'agartha') {
+            e.preventDefault();
+            boostAgarthaJump();
+            return;
+        }
+        if (gameState !== 'playing' && gameState !== 'portal') return;
+
+        e.preventDefault();
+        isDragging = true;
+        activePointerId = e.pointerId;
+        pointerTargetX = getCanvasX(e);
+        if (canvas.setPointerCapture) {
+            canvas.setPointerCapture(e.pointerId);
+        }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+        if (gamesMenu.classList.contains('open')) return;
+        if (gameState !== 'playing' && gameState !== 'portal') return;
+
+        if (e.pointerType === 'mouse') {
+            if (!keys.left && !keys.right) {
+                pointerTargetX = getCanvasX(e);
+            }
+        } else if (isDragging && e.pointerId === activePointerId) {
+            pointerTargetX = getCanvasX(e);
+        }
+    });
+
+    function releasePointer(e) {
+        if (e.pointerId === activePointerId) {
+            isDragging = false;
+            activePointerId = null;
+        }
+    }
+    canvas.addEventListener('pointerup', releasePointer);
+    canvas.addEventListener('pointercancel', releasePointer);
+
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && gamesMenu.classList.contains('open')) {
+            setMenuOpen(false);
+            return;
+        }
+        if (gamesMenu.classList.contains('open')) return;
+
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+            e.preventDefault();
+            keys.left = true;
+            pointerTargetX = null;
+        } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+            e.preventDefault();
+            keys.right = true;
+            pointerTargetX = null;
+        } else if (e.code === 'Space' && !e.repeat) {
+            if (e.target.closest('button, a')) return;
+            e.preventDefault();
+            if (gameState === 'agartha') {
+                boostAgarthaJump();
+            } else if (gameState === 'start') {
+                startGame();
+            }
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    });
+
+    window.addEventListener('blur', () => {
+        keys.left = false;
+        keys.right = false;
+        isDragging = false;
+    });
+
+    // === POMOCNÉ FUNKCE ===
+    function updateHUD() {
+        scoreEl.textContent = score;
+        livesEl.textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, MAX_LIVES - lives));
+    }
+
+    function setStatus(text, cls = '') {
+        statusEl.textContent = text;
+        statusEl.className = cls;
+    }
+
+    function spawnBurst(x, y, color, count = 12, speed = 4) {
+        for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const spd = (Math.random() * 0.7 + 0.3) * speed;
+            particles.push({
+                x,
+                y,
+                vx: Math.cos(angle) * spd,
+                vy: Math.sin(angle) * spd,
+                r: Math.random() * 4 + 2,
+                color,
+                life: 1,
+                decay: Math.random() * 0.025 + 0.02
+            });
+        }
+    }
+
+    function addFloatingText(x, y, text, color) {
+        floatingTexts.push({
+            x,
+            y,
+            text,
+            color,
+            life: 1
+        });
+    }
+
+    function drawImageCoverCircle(img, x, y, radius, borderColor, borderWidth, fallbackText, fallbackBg) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.clip();
+
+        if (isImgReady(img)) {
+            const iw = img.naturalWidth;
+            const ih = img.naturalHeight;
+            const side = Math.min(iw, ih);
+            const sx = (iw - side) / 2;
+            const sy = (ih - side) / 2;
+            ctx.drawImage(img, sx, sy, side, side, x - radius, y - radius, radius * 2, radius * 2);
+        } else {
+            ctx.fillStyle = fallbackBg;
+            ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+            ctx.fillStyle = '#fff';
+            const fontScale = fallbackText.length > 1 ? 0.65 : 0.9;
+            ctx.font = `bold ${Math.round(radius * fontScale)}px Arial, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(fallbackText, x, y + 1);
+        }
+        ctx.restore();
+
+        if (borderWidth > 0) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.strokeStyle = borderColor;
+            ctx.lineWidth = borderWidth;
+            ctx.stroke();
+            ctx.restore();
+        }
+    }
+
+    function drawAgarthaBackground() {
+        if (isImgReady(agarthaImg)) {
+            const iw = agarthaImg.naturalWidth;
+            const ih = agarthaImg.naturalHeight;
+            const canvasRatio = canvas.width / canvas.height;
+            const imgRatio = iw / ih;
+            let sx = 0, sy = 0, sw = iw, sh = ih;
+
+            if (imgRatio > canvasRatio) {
+                sw = ih * canvasRatio;
+                sx = (iw - sw) / 2;
+            } else {
+                sh = iw / canvasRatio;
+                sy = (ih - sh) / 2;
+            }
+            ctx.drawImage(agarthaImg, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+        } else {
+            const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            grad.addColorStop(0, '#1e0b40');
+            grad.addColorStop(0.5, '#5b2ca8');
+            grad.addColorStop(0.8, '#28b69d');
+            grad.addColorStop(1, '#125e52');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const sun = ctx.createRadialGradient(canvas.width / 2, canvas.height * 0.42, 10, canvas.width / 2, canvas.height * 0.42, 160);
+            sun.addColorStop(0, 'rgba(255, 245, 190, 0.95)');
+            sun.addColorStop(0.4, 'rgba(216, 155, 255, 0.45)');
+            sun.addColorStop(1, 'rgba(91, 44, 168, 0)');
+            ctx.fillStyle = sun;
+            ctx.beginPath();
+            ctx.arc(canvas.width / 2, canvas.height * 0.42, 160, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    // === SPÁWN PŘEDMĚTŮ ===
+    function spawnItem() {
+        let isBad;
+        if (consecutiveBad >= 2) {
+            isBad = false;
+        } else {
+            isBad = Math.random() < 0.54;
+        }
+        consecutiveBad = isBad ? consecutiveBad + 1 : 0;
+
+        const progress = Math.min(score / TARGET_SCORE, 1);
+        const radius = isBad ? 28 : 25;
+        const idx = Math.floor(Math.random() * 3);
+
+        items.push({
+            type: isBad ? 'bad' : 'good',
+            img: isBad ? badImgs[idx] : goodImgs[idx],
+            label: isBad ? String(idx + 1) : '★',
+            x: radius + 24 + Math.random() * (canvas.width - (radius + 24) * 2),
+            y: -radius - 10,
+            radius,
+            hitRadius: isBad ? 22 : 28,
+            speed: (isBad ? 3.2 : 2.9) + Math.random() * 1.4 + progress * 1.5,
+            swayAmp: Math.random() * 0.7,
+            swayPhase: Math.random() * Math.PI * 2
+        });
+    }
+
+    function openPortal() {
+        gameState = 'portal';
+        portal.active = true;
+        portal.x = 180 + Math.random() * (canvas.width - 360);
+        portal.y = 110;
+        portal.scale = 0.05;
+        portal.rotation = 0;
+
+        for (const it of items) {
+            spawnBurst(it.x, it.y, it.type === 'bad' ? '#b55cff' : '#38ef7d', 7, 3);
+        }
+        items = [];
+        setStatus('Portál se otevřel! Vstup do něj!', 'status-portal');
+        spawnBurst(portal.x, portal.y, '#c77dff', 22, 5);
+    }
+
+    // === START, RESTART & NÁVRAT K VÝBĚRU POSTAVY ===
+    function resetCommon() {
+        score = 0;
+        lives = MAX_LIVES;
+        items = [];
+        particles = [];
+        floatingTexts = [];
+        consecutiveBad = 0;
+        spawnTimer = 30;
+        screenShake = 0;
+        hitFlash = 0;
+        teleportProgress = 0;
+        teleportSwapped = false;
+        pointerTargetX = null;
+        isDragging = false;
+        keys.left = false;
+        keys.right = false;
+
+        player.x = canvas.width / 2;
+        player.y = GROUND_PLAY_Y;
+        player.vy = 0;
+        player.invuln = 0;
+        player.scaleX = 1;
+        player.scaleY = 1;
+
+        portal.active = false;
+        portal.scale = 0;
+
+        updateHUD();
+        startOverlay.classList.remove('active');
+        gameOverOverlay.classList.remove('active');
+        agarthaTopBadge.classList.remove('active');
+        agarthaBottomBar.classList.remove('active');
+        gameContainer.classList.remove('modal-open');
+    }
+
+    function startGame() {
+        resetCommon();
+        gameState = 'playing';
+        unlockWinMusic();
+        startGameMusic();
+        setStatus(`${getSelectedChar().name} vyráží do Agarthy!`);
+        if (document.activeElement && document.activeElement.blur) {
+            document.activeElement.blur();
+        }
+    }
+
+    function showCharacterSelect() {
+        stopAllMusic();
+        resetCommon();
+        gameState = 'start';
+        startOverlay.classList.add('active');
+        gameContainer.classList.add('modal-open');
+        setStatus(`Vybráno: ${getSelectedChar().name}`);
+    }
+
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+    agarthaRestartBtn.addEventListener('click', startGame);
+    gameOverCharBtn.addEventListener('click', showCharacterSelect);
+    agarthaCharBtn.addEventListener('click', showCharacterSelect);
+
+    // === UPDATE ===
+    function updatePlayerMovement(dt) {
+        let moveDir = 0;
+        if (keys.left) moveDir -= 1;
+        if (keys.right) moveDir += 1;
+
+        if (moveDir !== 0) {
+            player.x += moveDir * player.speed * dt;
+            player.facing = moveDir;
+        } else if (pointerTargetX !== null) {
+            const dx = pointerTargetX - player.x;
+            if (Math.abs(dx) > 2) {
+                const step = dx * Math.min(0.28 * dt, 1);
+                player.x += step;
+                if (Math.abs(dx) > 4) player.facing = dx > 0 ? 1 : -1;
+            }
+        }
+
+        const minX = player.radius + 8;
+        const maxX = canvas.width - player.radius - 8;
+        if (player.x < minX) player.x = minX;
+        if (player.x > maxX) player.x = maxX;
+    }
+
+    function update(dt) {
+        globalTime += 0.016 * dt;
+
+        for (const s of stars) {
+            const mult = gameState === 'playing' || gameState === 'portal' ? 1.5 : 0.6;
+            s.y += s.speed * mult * dt;
+            if (s.y > canvas.height + 5) {
+                s.y = -5;
+                s.x = Math.random() * canvas.width;
+            }
+        }
+
+        if (screenShake > 0) screenShake = Math.max(0, screenShake - dt);
+        if (hitFlash > 0) hitFlash = Math.max(0, hitFlash - 0.04 * dt);
+
+        if (gameState === 'playing') {
+            updatePlayerMovement(dt);
+            if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+
+            spawnTimer -= dt;
+            if (spawnTimer <= 0) {
+                spawnItem();
+                const progress = Math.min(score / TARGET_SCORE, 1);
+                spawnTimer = 44 - progress * 16 + Math.random() * 12;
+            }
+
+            for (let i = items.length - 1; i >= 0; i--) {
+                const it = items[i];
+                it.y += it.speed * dt;
+                it.swayPhase += 0.05 * dt;
+                it.x += Math.sin(it.swayPhase) * it.swayAmp * dt;
+
+                const dx = player.x - it.x;
+                const dy = player.y - it.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist < player.hitRadius + it.hitRadius) {
+                    if (it.type === 'good') {
+                        score += POINTS_PER_ITEM;
+                        updateHUD();
+                        spawnBurst(it.x, it.y, '#38ef7d', 14, 4.2);
+                        addFloatingText(it.x, it.y - 10, `+${POINTS_PER_ITEM}`, '#7effa6');
+                        items.splice(i, 1);
+
+                        if (score >= TARGET_SCORE) {
+                            openPortal();
+                            break;
+                        }
+                    } else if (player.invuln <= 0) {
+                        lives -= 1;
+                        player.invuln = 75;
+                        screenShake = 14;
+                        hitFlash = 0.7;
+                        updateHUD();
+                        spawnBurst(it.x, it.y, '#ff4d4d', 18, 5);
+                        addFloatingText(player.x, player.y - 38, '-1 život', '#ff7b7b');
+                        items.splice(i, 1);
+
+                        if (lives <= 0) {
+                            gameState = 'gameover';
+                            stopAllMusic(); // Při prohře nehraje žádná hudba
+                            finalScoreEl.textContent = score;
+                            gameOverOverlay.classList.add('active');
+                            gameContainer.classList.add('modal-open');
+                            setStatus('Došly životy!');
+                            break;
+                        } else {
+                            setStatus(`Au! Zbývá ${lives} ${lives === 1 ? 'život' : 'životy'}.`);
+                        }
+                    }
+                    continue;
+                }
+
+                if (it.y > canvas.height + it.radius + 20) {
+                    items.splice(i, 1);
+                }
+            }
+        } else if (gameState === 'portal') {
+            updatePlayerMovement(dt);
+            if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+
+            portal.rotation += 0.08 * dt;
+            if (portal.scale < 1) {
+                portal.scale = Math.min(1, portal.scale + 0.035 * dt);
+            }
+            if (portal.y < portal.targetY) {
+                portal.y += (portal.targetY - portal.y) * Math.min(0.04 * dt, 1) + 0.6 * dt;
+                if (portal.y > portal.targetY) portal.y = portal.targetY;
+            }
+
+            const dx = player.x - portal.x;
+            const dy = player.y - portal.y;
+            if (Math.hypot(dx, dy) < player.radius + portal.radius * 0.72) {
+                gameState = 'teleporting';
+                teleportProgress = 0;
+                teleportSwapped = false;
+                spawnBurst(portal.x, portal.y, '#d99bff', 36, 7);
+                setStatus('Teleportuji do Agarthy...', 'status-portal');
+            }
+        } else if (gameState === 'teleporting') {
+            teleportProgress += 0.018 * dt;
+            portal.rotation += 0.25 * dt;
+
+            if (!teleportSwapped && teleportProgress >= 0.5) {
+                teleportSwapped = true;
+                portal.active = false;
+                player.x = canvas.width / 2;
+                player.y = GROUND_AGARTHA_Y;
+                player.vy = -10.5;
+                player.scaleX = 0.85;
+                player.scaleY = 1.2;
+                player.invuln = 0;
+                agarthaTopBadge.textContent = `✨ ${getSelectedChar().name} je v Agarthě! ✨`;
+                agarthaTopBadge.classList.add('active');
+                agarthaBottomBar.classList.add('active');
+                startWinMusic(); // Při výhře spustí hudba3.mp3
+            }
+
+            if (teleportProgress >= 1) {
+                gameState = 'agartha';
+                setStatus(`Vítej v Agarthě! ${getSelectedChar().name} skáče radostí!`, 'status-agartha');
+            }
+        } else if (gameState === 'agartha') {
+            player.vy += 0.42 * dt;
+            player.y += player.vy * dt;
+
+            if (player.y >= GROUND_AGARTHA_Y) {
+                player.y = GROUND_AGARTHA_Y;
+                player.vy = -9.6;
+                player.scaleX = 1.24;
+                player.scaleY = 0.78;
+                spawnBurst(player.x, GROUND_AGARTHA_Y + player.radius * 0.78, '#e2b8ff', 6, 2.2);
+            }
+
+            player.scaleX += (1 - player.scaleX) * Math.min(0.18 * dt, 1);
+            player.scaleY += (1 - player.scaleY) * Math.min(0.18 * dt, 1);
+
+            if (Math.random() < 0.25 * dt) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: canvas.height + 6,
+                    vx: (Math.random() - 0.5) * 0.7,
+                    vy: -(Math.random() * 1.4 + 0.6),
+                    r: Math.random() * 3 + 1.5,
+                    color: Math.random() < 0.5 ? '#e0b3ff' : '#ffe680',
+                    life: 1,
+                    decay: 0.008
+                });
+            }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.life -= p.decay * dt;
+            if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+            const ft = floatingTexts[i];
+            ft.y -= 1.2 * dt;
+            ft.life -= 0.02 * dt;
+            if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+    }
+
+    // === VYKRESLOVÁNÍ ===
+    function drawCaveBackground() {
+        const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        grad.addColorStop(0, '#0d061e');
+        grad.addColorStop(0.55, '#1f103d');
+        grad.addColorStop(1, '#311557');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (const s of stars) {
+            ctx.fillStyle = `rgba(225, 195, 255, ${s.alpha})`;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        const floorGrad = ctx.createLinearGradient(0, GROUND_PLAY_Y + 12, 0, canvas.height);
+        floorGrad.addColorStop(0, 'rgba(130, 62, 224, 0.25)');
+        floorGrad.addColorStop(1, 'rgba(30, 12, 58, 0.85)');
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(0, GROUND_PLAY_Y + 12, canvas.width, canvas.height - (GROUND_PLAY_Y + 12));
+
+        ctx.strokeStyle = 'rgba(205, 140, 255, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, GROUND_PLAY_Y + 12);
+        ctx.lineTo(canvas.width, GROUND_PLAY_Y + 12);
+        ctx.stroke();
+    }
+
+    function drawPortal() {
+        if (!portal.active) return;
+        const bob = Math.sin(globalTime * 4) * 5;
+        const px = portal.x;
+        const py = portal.y + bob;
+        const r = portal.radius * portal.scale;
+
+        ctx.save();
+        ctx.translate(px, py);
+
+        const outerGlow = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.85);
+        outerGlow.addColorStop(0, 'rgba(235, 185, 255, 0.95)');
+        outerGlow.addColorStop(0.45, 'rgba(162, 48, 255, 0.65)');
+        outerGlow.addColorStop(1, 'rgba(106, 17, 203, 0)');
+        ctx.fillStyle = outerGlow;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.85, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#25004d';
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.rotate(portal.rotation);
+        const rings = [
+            { radius: r * 0.96, color: '#e6b8ff', width: 5, dash: [18, 12] },
+            { radius: r * 0.72, color: '#b54dff', width: 6, dash: [14, 14] },
+            { radius: r * 0.48, color: '#f3d6ff', width: 4, dash: [10, 10] }
+        ];
+        for (const ring of rings) {
+            ctx.beginPath();
+            ctx.arc(0, 0, ring.radius, 0, Math.PI * 2);
+            ctx.strokeStyle = ring.color;
+            ctx.lineWidth = ring.width;
+            ctx.setLineDash(ring.dash);
+            ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        ctx.save();
+        ctx.font = 'bold 16px Segoe UI, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#f2d9ff';
+        ctx.shadowColor = '#7b1fa2';
+        ctx.shadowBlur = 8;
+        ctx.fillText('Vstup do portálu!', px, py - r - 16);
+        ctx.restore();
+    }
+
+    function drawPlayer() {
+        if (player.invuln > 0 && Math.floor(player.invuln / 5) % 2 === 0) {
+            return;
+        }
+
+        const ch = getSelectedChar();
+        const groundY = (gameState === 'agartha' || (gameState === 'teleporting' && teleportSwapped))
+            ? GROUND_AGARTHA_Y
+            : GROUND_PLAY_Y;
+
+        const heightAboveGround = Math.max(0, groundY - player.y);
+        const shadowScale = Math.max(0.45, 1 - heightAboveGround / 220);
+        ctx.save();
+        ctx.fillStyle = `rgba(0, 0, 0, ${0.35 * shadowScale})`;
+        ctx.beginPath();
+        ctx.ellipse(player.x, groundY + player.radius + 2, player.radius * 0.9 * shadowScale, 8 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(player.x, player.y);
+        ctx.scale(player.scaleX, player.scaleY);
+
+        const borderColor = gameState === 'agartha' ? '#ffe066' : '#d59bff';
+        ctx.shadowColor = gameState === 'agartha' ? 'rgba(255, 224, 102, 0.7)' : 'rgba(181, 92, 255, 0.6)';
+        ctx.shadowBlur = 14;
+        drawImageCoverCircle(ch.img, 0, 0, player.radius, borderColor, 4, ch.fallback, ch.bg);
+        ctx.restore();
+    }
+
+    function draw() {
+        ctx.save();
+        if (screenShake > 0) {
+            const mag = screenShake * 0.6;
+            ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+        }
+
+        const inAgarthaScene = gameState === 'agartha' || (gameState === 'teleporting' && teleportSwapped);
+
+        if (inAgarthaScene) {
+            drawAgarthaBackground();
+        } else {
+            drawCaveBackground();
+        }
+
+        if (!inAgarthaScene) {
+            for (const it of items) {
+                if (it.type === 'bad') {
+                    drawImageCoverCircle(it.img, it.x, it.y, it.radius, '#ff4d4d', 3.5, it.label, '#6b1414');
+                } else {
+                    drawImageCoverCircle(it.img, it.x, it.y, it.radius, '#38ef7d', 3.5, it.label, '#125e32');
+                }
+            }
+            drawPortal();
+        }
+
+        if (gameState !== 'start') {
+            drawPlayer();
+        } else {
+            const ch = getSelectedChar();
+            const floatY = Math.sin(globalTime * 2.5) * 6;
+            drawImageCoverCircle(ch.img, canvas.width / 2, GROUND_PLAY_Y - 12 + floatY, player.radius, '#d59bff', 4, ch.fallback, ch.bg);
+        }
+
+        for (const p of particles) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        for (const ft of floatingTexts) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, ft.life);
+            ctx.font = 'bold 20px Segoe UI, Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = ft.color;
+            ctx.strokeStyle = 'rgba(0,0,0,0.65)';
+            ctx.lineWidth = 3;
+            ctx.strokeText(ft.text, ft.x, ft.y);
+            ctx.fillText(ft.text, ft.x, ft.y);
+            ctx.restore();
+        }
+
+        if (hitFlash > 0) {
+            ctx.fillStyle = `rgba(255, 40, 40, ${hitFlash * 0.45})`;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        if (gameState === 'teleporting') {
+            const flashAlpha = teleportProgress < 0.5
+                ? teleportProgress * 2
+                : (1 - teleportProgress) * 2;
+            const tpGrad = ctx.createRadialGradient(
+                canvas.width / 2, canvas.height / 2, 10,
+                canvas.width / 2, canvas.height / 2, canvas.width * 0.75
+            );
+            tpGrad.addColorStop(0, `rgba(255, 240, 255, ${flashAlpha})`);
+            tpGrad.addColorStop(0.5, `rgba(181, 60, 255, ${flashAlpha})`);
+            tpGrad.addColorStop(1, `rgba(60, 0, 120, ${flashAlpha})`);
+            ctx.fillStyle = tpGrad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        ctx.restore();
+    }
+
+    function gameLoop(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = Math.min((timestamp - lastTime) / (1000 / 60), 2);
+        lastTime = timestamp;
+
+        if (!gamesMenu.classList.contains('open')) {
+            update(dt);
+        }
+        draw();
+        requestAnimationFrame(gameLoop);
+    }
+
+    updateHUD();
+    requestAnimationFrame(gameLoop);
+</script>
+
+</body>
+</html>
