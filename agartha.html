@@ -1330,14 +1330,13 @@ diffBtns.forEach((btn) => {
     }
 
     // === SPÁWN PŘEDMĚTŮ ===
-    function spawnItem() {
+      function spawnItem() {
+        const d = getDiff();
         let isBad;
         if (consecutiveBad >= 2) {
             isBad = false;
         } else {
-            const d = getDiff();
-isBad = Math.random() < d.badChance;
-
+            isBad = Math.random() < d.badChance;
         }
         consecutiveBad = isBad ? consecutiveBad + 1 : 0;
 
@@ -1353,7 +1352,7 @@ isBad = Math.random() < d.badChance;
             y: -radius - 10,
             radius,
             hitRadius: isBad ? 22 : 28,
-           speed: (isBad ? d.badSpeed : d.goodSpeed) + Math.random() * d.speedRand + progress * d.speedScale,
+            speed: (isBad ? d.badSpeed : d.goodSpeed) + Math.random() * d.speedRand + progress * d.speedScale,
             swayAmp: Math.random() * 0.7,
             swayPhase: Math.random() * Math.PI * 2
         });
