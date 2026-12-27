@@ -746,8 +746,8 @@
 
     // === NASTAVENÍ HRY ===
     const TARGET_SCORE = 100;    // Po kolika bodech se otevře fialový portál
-    const MAX_LIVES = 3;         // Počet životů
-    const POINTS_PER_ITEM = 10;  // Body za jeden sebraný předmět
+    const MAX_LIVES = 1;         // Počet životů
+    const POINTS_PER_ITEM = 5;  // Body za jeden sebraný předmět
 
     // === NAČTENÍ OBRÁZKŮ ===
     function loadImage(src) {
@@ -958,7 +958,7 @@
         y: GROUND_PLAY_Y,
         radius: 34,
         hitRadius: 26,
-        speed: 7.5,
+        speed: 10,
         invuln: 0,
         vy: 0,
         scaleX: 1,
@@ -1228,7 +1228,7 @@
             y: -radius - 10,
             radius,
             hitRadius: isBad ? 22 : 28,
-            speed: (isBad ? 3.2 : 2.9) + Math.random() * 1.4 + progress * 1.5,
+           speed: (isBad ? 5.2 : 4.6) + Math.random() * 2.0 + progress * 2.5,
             swayAmp: Math.random() * 0.7,
             swayPhase: Math.random() * Math.PI * 2
         });
@@ -1359,7 +1359,7 @@
             if (spawnTimer <= 0) {
                 spawnItem();
                 const progress = Math.min(score / TARGET_SCORE, 1);
-                spawnTimer = 44 - progress * 16 + Math.random() * 12;
+                spawnTimer = 28 - progress * 10 + Math.random() * 8;
             }
 
             for (let i = items.length - 1; i >= 0; i--) {
