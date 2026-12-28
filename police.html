@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Police – bezkocka.fun</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            padding: 64px 12px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100dvh;
+            background: radial-gradient(circle at top, #283546 0%, #121820 100%);
+            font-family: 'Segoe UI', Arial, sans-serif;
+            color: #fff;
+            user-select: none;
+            -webkit-user-select: none;
+            overscroll-behavior: none;
+        }
+
+        /* Tlačítko menu vlevo nahoře */
+        .menu-toggle {
+            position: fixed;
+            top: 14px;
+            left: 14px;
+            z-index: 1000;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 15px;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            border-radius: 999px;
+            background: rgba(31, 45, 59, 0.88);
+            color: #fff;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(4px);
+            -webkit-tap-highlight-color: transparent;
+        }
+        .menu-toggle svg {
+            width: 19px;
+            height: 19px;
+            display: block;
+        }
+
+        /* Tlačítko ztlumení vpravo nahoře */
+        .mute-toggle {
+            position: fixed;
+            top: 14px;
+            right: 14px;
+            z-index: 1000;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 15px;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            border-radius: 999px;
+            background: rgba(31, 45, 59, 0.88);
+            color: #fff;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(4px);
+            -webkit-tap-highlight-color: transparent;
+        }
+        .mute-toggle.muted {
+            opacity: 0.78;
+        }
+
+        /* Menu panel */
+        .menu-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 1001;
+            background: rgba(0, 0, 0, 0.45);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+        }
+        .menu-backdrop.open {
+            opacity: 1;
+            visibility: visible;
+        }
+        .games-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1002;
+            width: min(290px, 82vw);
+            height: 100vh;
+            height: 100dvh;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            text-align: left;
+            background: #1f2d3b;
+            border-right: 1px solid #34495e;
+            box-shadow: 6px 0 24px rgba(0, 0, 0, 0.45);
+            transform: translateX(-100%);
+            visibility: hidden;
+            transition: transform 0.25s ease, visibility 0.25s ease;
+            overflow-y: auto;
+        }
+        .games-menu.open {
+            transform: translateX(0);
+            visibility: visible;
+        }
+        .menu-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 12px;
+            margin-bottom: 4px;
+            border-bottom: 1px solid #34495e;
+        }
+        .menu-brand {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #FFD700;
+        }
+        .menu-close {
+            width: 36px;
+            height: 36px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .menu-section-title {
+            margin: 10px 4px 2px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #95a5a6;
+        }
+        .menu-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .menu-link {
+            display: flex;
+            align-items: center;
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            text-decoration: none;
+            color: #ecf0f1;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .menu-link:hover {
+            background: rgba(255, 255, 255, 0.14);
+        }
+        .menu-link.active {
+            background: rgba(255, 165, 0, 0.18);
+            color: #ffcf70;
+            border-color: rgba(255, 165, 0, 0.5);
+            border-left: 5px solid #ff9800;
+        }
+        .menu-footer {
+            margin-top: auto;
+            padding-top: 14px;
+            border-top: 1px solid #34495e;
+            font-size: 0.85rem;
+            color: #95a5a6;
+        }
+
+        /* Horní lišta s informacemi */
+        #hud {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 8px 22px;
+            width: 100%;
+            max-width: 820px;
+            margin-bottom: 10px;
+            font-size: 19px;
+            font-weight: 700;
+        }
+        .time-low {
+            color: #ff6b6b;
+        }
+        .ammo-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .ammo-pips {
+            display: inline-flex;
+            gap: 4px;
+        }
+        .ammo-pip {
+            width: 8px;
+            height: 18px;
+            border-radius: 3px;
+            background: #ffd166;
+            box-shadow: 0 0 6px rgba(255, 209, 102, 0.5);
+            transition: opacity 0.15s ease, transform 0.15s ease;
+        }
+        .ammo-pip.empty {
+            background: rgba(255, 255, 255, 0.18);
+            box-shadow: none;
+        }
+        .ammo-empty-text {
+            color: #ff7b7b;
+        }
+
+        /* Herní plátno */
+        #game-container {
+            position: relative;
+            width: 820px;
+            max-width: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 4px solid #3d4f63;
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+            background: #1a232e;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            cursor: none;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Překryvy */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(14, 20, 28, 0.9);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 18px;
+            gap: 12px;
+            overflow-y: auto;
+        }
+        .overlay.active {
+            display: flex;
+        }
+        .overlay h2 {
+            margin: 0;
+            font-size: clamp(22px, 5vw, 34px);
+            color: #ffcf70;
+        }
+        .overlay p {
+            margin: 0;
+            font-size: clamp(13px, 2.8vw, 17px);
+            color: #dce4ee;
+            max-width: 560px;
+            line-height: 1.4;
+        }
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px 16px;
+            margin: 4px 0;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            font-size: 14px;
+            font-weight: 700;
+        }
+        .legend-item img {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #2b3847;
+        }
+        .pt-good { color: #7effa6; }
+        .pt-bad { color: #ff7b7b; }
+        .pt-special { color: #ffd166; }
+
+        .btn {
+            padding: 12px 30px;
+            font-size: 17px;
+            font-weight: 800;
+            color: #161f29;
+            background: linear-gradient(180deg, #ffd166 0%, #f5a623 100%);
+            border: none;
+            border-radius: 999px;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(245, 166, 35, 0.4);
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn:hover {
+            transform: scale(1.04);
+        }
+
+        /* Ovládací tlačítka pro mobil */
+        #mobile-controls {
+            display: none;
+            width: 100%;
+            max-width: 820px;
+            margin-top: 10px;
+            gap: 10px;
+            justify-content: space-between;
+        }
+        .m-btn {
+            flex: 1;
+            padding: 14px 10px;
+            border: 2px solid rgba(255, 255, 255, 0.28);
+            border-radius: 12px;
+            background: rgba(31, 45, 59, 0.9);
+            color: #fff;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .m-btn.aim-active {
+            background: rgba(255, 209, 102, 0.25);
+            border-color: #ffd166;
+            color: #ffd166;
+        }
+        .m-btn.fire-btn {
+            flex: 1.4;
+            background: rgba(229, 72, 77, 0.85);
+            border-color: rgba(255, 140, 140, 0.7);
+        }
+        .m-btn.fire-btn:active {
+            background: #ff5b61;
+        }
+
+        .instructions {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #aebbc9;
+            text-align: center;
+            max-width: 820px;
+            line-height: 1.4;
+        }
+
+        @media (pointer: coarse), (max-width: 760px) {
+            #mobile-controls {
+                display: flex;
+            }
+        }
+        @media (max-width: 600px) {
+            body {
+                padding: 64px 8px 14px;
+            }
+            #hud {
+                font-size: 15px;
+                gap: 6px 14px;
+            }
+            .instructions {
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Menu vlevo nahoře -->
+    <button class="menu-toggle" id="menuToggle" type="button" aria-label="Otevřít menu her" aria-expanded="false" aria-controls="gamesMenu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <line x1="3" y1="12" x2="21" y2="12"/>
+            <line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+        <span>Hry</span>
+    </button>
+
+    <!-- Ztlumení vpravo nahoře -->
+    <button class="mute-toggle" id="muteToggle" type="button" aria-pressed="false" aria-label="Ztlumit zvuky">🔊 Zvuk</button>
+    <audio id="shotSound" src="vystrel.mp3" preload="auto"></audio>
+    <audio id="specialSound" src="hudba4.mp3" preload="auto"></audio>
+
+    <div class="menu-backdrop" id="menuBackdrop"></div>
+
+    <nav class="games-menu" id="gamesMenu" aria-label="Menu her" aria-hidden="true">
+        <div class="menu-header">
+            <span class="menu-brand">bezkocka.fun</span>
+            <button class="menu-close" id="menuClose" type="button" aria-label="Zavřít menu">&times;</button>
+        </div>
+
+        <ul class="menu-list">
+            <li><a href="index.html" class="menu-link"><span>🏠 Úvod</span></a></li>
+        </ul>
+
+        <div class="menu-section-title">Hry</div>
+        <ul class="menu-list">
+            <li><a href="rybareni.html" class="menu-link"><span>🎣 Chytit rybu</span></a></li>
+            <li><a href="agartha.html" class="menu-link"><span>🌌 Cesta do Agarthy</span></a></li>
+            <li><a href="strelnice.html" class="menu-link active"><span>🎯 Střelnice</span></a></li>
+        <li>
+                <div class="menu-soon" aria-disabled="true">
+                    <span>🐾 Další hra</span>
+                    <span class="menu-badge">Brzy</span>
+                </div>
+            </li>
+        </ul>
+
+        <div class="menu-footer">© 2026 bezkocka.fun</div>
+    </nav>
+
+    <div id="hud">
+        <div>Body: <span id="score">0</span></div>
+        <div>Čas: <span id="timer">60</span> s</div>
+        <div class="ammo-wrap">
+            <span>Náboje:</span>
+            <span class="ammo-pips" id="ammoPips"></span>
+            <span id="ammoText">6/6</span>
+        </div>
+    </div>
+
+    <div id="game-container">
+        <canvas id="gameCanvas" width="820" height="480"></canvas>
+
+        <!-- Úvod -->
+        <div class="overlay active" id="startOverlay">
+            <h2>👮🎯 Americká policie</h2>
+            <h3>Střílej do černého!</h3>
+            <p>Máš <strong>60 sekund</strong> a <strong>6 nábojů</strong>. Po každém výstřelu musíš znovu zamířit a prázdný zásobník přebít ručně (<strong>R</strong>).</p>
+            
+            <div class="legend">
+                <div class="legend-item"><img src="obrazek7.png" alt="7" onerror="this.style.display='none'"><span class="pt-good">Černoch: +3 body</span></div>
+                <div class="legend-item"><img src="obrazek8.png" alt="8" onerror="this.style.display='none'"><span class="pt-good">Ind: +1 bod</span></div>
+                <div class="legend-item"><img src="obrazek9.png" alt="9" onerror="this.style.display='none'"><span class="pt-bad">Člověk: −5 bodů</span></div>
+                <div class="legend-item"><img src="obrazek10.png" alt="10" onerror="this.style.display='none'"><span class="pt-special">Muslim: ???</span></div>
+            </div>
+            <button class="btn" id="startBtn" type="button">Začít hru</button>
+        </div>
+
+        <!-- Konec hry -->
+        <div class="overlay" id="gameOverOverlay">
+            <h2>Konec hry!</h2>
+            <p>Tvoje finální skóre: <strong id="finalScore">0</strong> bodů.</p>
+            <button class="btn" id="restartBtn" type="button">Hrát znovu</button>
+        </div>
+
+        <!-- Speciální trefa (obrázek 10) -->
+        <div class="overlay" id="redirectOverlay">
+            <h2>Trefil jsi obrázek 10!</h2>
+            <p>Přehrávám zvuk a přesměrovávám na <strong>georgewbush.com</strong>…</p>
+        </div>
+    </div>
+
+    <!-- Tlačítka pro mobilní zařízení -->
+    <div id="mobile-controls">
+        <button type="button" class="m-btn" id="mobileAimBtn">🎯 Mířit</button>
+        <button type="button" class="m-btn fire-btn" id="mobileFireBtn">🔥 Vystřelit</button>
+        <button type="button" class="m-btn" id="mobileReloadBtn">↻ Přebít</button>
+    </div>
+
+    <div class="instructions">
+        <strong>PC:</strong> Pohyb myší míří, <strong>levé tlačítko</strong> vystřelí, <strong>pravé tlačítko / Shift</strong> přesné míření (po výstřelu se vypne), <strong>R</strong> ručně přebije.<br>
+        <strong>Mobil:</strong> Táhnout prstem po ploše pro zamíření, tlačítky dole mířit / střílet / přebíjet.
+    </div>
+
+<script>
+    // === MENU ===
+    const menuToggle = document.getElementById('menuToggle');
+    const menuClose = document.getElementById('menuClose');
+    const gamesMenu = document.getElementById('gamesMenu');
+    const menuBackdrop = document.getElementById('menuBackdrop');
+
+    function setMenuOpen(isOpen) {
+        gamesMenu.classList.toggle('open', isOpen);
+        menuBackdrop.classList.toggle('open', isOpen);
+        menuToggle.setAttribute('aria-expanded', String(isOpen));
+        gamesMenu.setAttribute('aria-hidden', String(!isOpen));
+    }
+    menuToggle.addEventListener('click', () => {
+        setMenuOpen(!gamesMenu.classList.contains('open'));
+        menuToggle.blur();
+    });
+    menuClose.addEventListener('click', () => setMenuOpen(false));
+    menuBackdrop.addEventListener('click', () => setMenuOpen(false));
+
+    // === ZVUKY ===
+    const shotSoundBase = document.getElementById('shotSound');
+    const specialSound = document.getElementById('specialSound');
+    const muteToggle = document.getElementById('muteToggle');
+    const MUTE_KEY = 'bezkockaMusicMuted';
+
+    let isMuted = false;
+    try {
+        isMuted = localStorage.getItem(MUTE_KEY) === 'true';
+    } catch (e) {}
+
+    function updateMuteBtn() {
+        specialSound.muted = isMuted;
+        muteToggle.textContent = isMuted ? '🔇 Ztlumeno' : '🔊 Zvuk';
+        muteToggle.setAttribute('aria-pressed', String(isMuted));
+        muteToggle.classList.toggle('muted', isMuted);
+    }
+    muteToggle.addEventListener('click', () => {
+        isMuted = !isMuted;
+        try {
+            localStorage.setItem(MUTE_KEY, String(isMuted));
+        } catch (e) {}
+        updateMuteBtn();
+        muteToggle.blur();
+    });
+    updateMuteBtn();
+
+    function playShotSound() {
+        if (isMuted) return;
+        const s = shotSoundBase.cloneNode();
+        s.volume = 0.65;
+        s.play().catch(() => {});
+    }
+
+    // === OBRÁZKY TERČŮ ===
+    function loadImg(src) {
+        const img = new Image();
+        img.src = src;
+        return img;
+    }
+    function isImgReady(img) {
+        return img && img.complete && img.naturalWidth > 0;
+    }
+
+    const TARGET_TYPES = [
+        { id: 7, src: 'obrazek7.png', points: 3,  radius: 50, weight: 30, color: '#000000', label: '7' },
+        { id: 8, src: 'obrazek8.png', points: 1,  radius: 50, weight: 40, color: '#000000', label: '8' },
+        { id: 9, src: 'obrazek9.png', points: -5, radius: 50, weight: 20, color: '#000000', label: '9' },
+        { id: 10, src: 'obrazek10.png', points: 0, radius: 50, weight: 10, color: '#000000', label: '10', special: true }
+    ];
+    TARGET_TYPES.forEach((t) => { t.img = loadImg(t.src); });
+
+    function pickTargetType() {
+        const total = TARGET_TYPES.reduce((s, t) => s + t.weight, 0);
+        let r = Math.random() * total;
+        for (const t of TARGET_TYPES) {
+            r -= t.weight;
+            if (r <= 0) return t;
+        }
+        return TARGET_TYPES[0];
+    }
+
+    // === NASTAVENÍ HRY ===
+    const GAME_DURATION = 60;
+    const MAX_AMMO = 6;
+    const RELOAD_MS = 1500;
+    const HIP_SPREAD = 80; // maximální rozptyl bez míření (px)
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const timerEl = document.getElementById('timer');
+    const ammoPipsEl = document.getElementById('ammoPips');
+    const ammoTextEl = document.getElementById('ammoText');
+    const startOverlay = document.getElementById('startOverlay');
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const redirectOverlay = document.getElementById('redirectOverlay');
+    const finalScoreEl = document.getElementById('finalScore');
+    const startBtn = document.getElementById('startBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const mobileAimBtn = document.getElementById('mobileAimBtn');
+    const mobileFireBtn = document.getElementById('mobileFireBtn');
+    const mobileReloadBtn = document.getElementById('mobileReloadBtn');
+
+    let state = 'start'; // 'start' | 'playing' | 'gameover' | 'redirecting'
+    let score = 0;
+    let timeLeft = GAME_DURATION;
+    let ammo = MAX_AMMO;
+    let isReloading = false;
+    let reloadStart = 0;
+    let isAiming = false;
+    let timerInterval = null;
+    let spawnTimer = 0;
+    let recoil = 0;
+    let muzzleFlash = 0;
+    let lastTime = 0;
+
+    const aim = { x: canvas.width / 2, y: canvas.height / 2 };
+    let targets = [];
+    let smokes = [];
+    let bulletHoles = [];
+    let popups = [];
+
+    // === HUD ===
+    function updateAmmoHUD() {
+        ammoPipsEl.innerHTML = '';
+        for (let i = 0; i < MAX_AMMO; i++) {
+            const pip = document.createElement('span');
+            pip.className = 'ammo-pip' + (i >= ammo ? ' empty' : '');
+            ammoPipsEl.appendChild(pip);
+        }
+        ammoTextEl.classList.toggle('ammo-empty-text', !isReloading && ammo === 0);
+        if (isReloading) {
+            ammoTextEl.textContent = 'Přebíjím…';
+        } else if (ammo === 0) {
+            ammoTextEl.textContent = 'Prázdno! (R)';
+        } else {
+            ammoTextEl.textContent = `${ammo}/${MAX_AMMO}`;
+        }
+    }
+
+    function updateHUD() {
+        scoreEl.textContent = score;
+        timerEl.textContent = timeLeft;
+        timerEl.classList.toggle('time-low', timeLeft <= 10);
+        updateAmmoHUD();
+    }
+
+    function setAiming(val) {
+        isAiming = val;
+        mobileAimBtn.classList.toggle('aim-active', val);
+    }
+
+    // === START / RESTART / KONEC ===
+    function startGame() {
+        clearInterval(timerInterval);
+        score = 0;
+        timeLeft = GAME_DURATION;
+        ammo = MAX_AMMO;
+        isReloading = false;
+        setAiming(false);
+        targets = [];
+        smokes = [];
+        bulletHoles = [];
+        popups = [];
+        spawnTimer = 15;
+        recoil = 0;
+        muzzleFlash = 0;
+        state = 'playing';
+
+        startOverlay.classList.remove('active');
+        gameOverOverlay.classList.remove('active');
+        redirectOverlay.classList.remove('active');
+        updateHUD();
+
+        for (let i = 0; i < 4; i++) spawnTarget();
+
+        timerInterval = setInterval(() => {
+            if (state !== 'playing') return;
+            timeLeft--;
+            updateHUD();
+            if (timeLeft <= 0) {
+                endGame();
+            }
+        }, 1000);
+    }
+
+    function endGame() {
+        clearInterval(timerInterval);
+        state = 'gameover';
+        setAiming(false);
+        finalScoreEl.textContent = score;
+        gameOverOverlay.classList.add('active');
+    }
+
+    function triggerSpecialRedirect() {
+        clearInterval(timerInterval);
+        state = 'redirecting';
+        setAiming(false);
+        redirectOverlay.classList.add('active');
+
+        const go = () => {
+            window.location.href = 'https://georgewbush.com/';
+        };
+
+        if (isMuted) {
+            setTimeout(go, 1200);
+            return;
+        }
+
+        specialSound.currentTime = 0;
+        specialSound.addEventListener('ended', go, { once: true });
+        specialSound.play().catch(() => {
+            setTimeout(go, 1200);
+        });
+        setTimeout(go, 4500);
+    }
+
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+
+    // === PŘEBÍJENÍ (pouze ručně) ===
+    function startReload() {
+        if (state !== 'playing' || isReloading || ammo === MAX_AMMO) return;
+        isReloading = true;
+        setAiming(false);
+        reloadStart = performance.now();
+        updateAmmoHUD();
+    }
+
+    // === SPAWN TERČŮ ===
+    function spawnTarget() {
+        const type = pickTargetType();
+        const fromLeft = Math.random() < 0.5;
+        const y = 75 + Math.random() * (canvas.height - 230);
+        const speed = (1.1 + Math.random() * 1.4) * (fromLeft ? 1 : -1);
+
+        targets.push({
+            type,
+            x: fromLeft ? -type.radius : canvas.width + type.radius,
+            y,
+            radius: type.radius,
+            vx: speed,
+            life: 240 + Math.random() * 160,
+            bobPhase: Math.random() * Math.PI * 2
+        });
+    }
+
+    // === POZICE RUKY A HLAVNĚ (sleduje přesně myš) ===
+    function getGunPos() {
+        const gx = Math.max(40, Math.min(canvas.width - 40, aim.x));
+        const gy = canvas.height + recoil * 22;
+        return { x: gx, y: gy };
+    }
+
+    function spawnSmoke(x, y) {
+        for (let i = 0; i < 12; i++) {
+            smokes.push({
+                x: x + (Math.random() - 0.5) * 14,
+                y: y + (Math.random() - 0.5) * 8,
+                vx: (Math.random() - 0.5) * 1.2,
+                vy: -(0.9 + Math.random() * 1.8),
+                r: 8 + Math.random() * 10,
+                alpha: 0.58 + Math.random() * 0.25
+            });
+        }
+    }
+
+    function fire() {
+        if (state !== 'playing' || gamesMenu.classList.contains('open')) return;
+        if (isReloading) return;
+
+        // Bez automatického přebíjení – jen upozorní, že je prázdno
+        if (ammo <= 0) {
+            popups.push({ x: aim.x, y: aim.y - 24, text: 'Prázdno! (R)', color: '#ff7b7b', life: 1 });
+            updateAmmoHUD();
+            return;
+        }
+
+        const wasAiming = isAiming;
+        ammo--;
+        recoil = 1;
+        muzzleFlash = 1;
+        playShotSound();
+
+        const gun = getGunPos();
+        spawnSmoke(gun.x, gun.y - 124);
+
+        // Přesná střelba při míření, náhodný rozptyl bez míření
+        let shotX = aim.x;
+        let shotY = aim.y;
+        if (!wasAiming) {
+            const angle = Math.random() * Math.PI * 2;
+            const dist = Math.random() * HIP_SPREAD;
+            shotX += Math.cos(angle) * dist;
+            shotY += Math.sin(angle) * dist;
+        }
+
+        // Po každém výstřelu se musí znovu zamířit
+        setAiming(false);
+
+        let hit = false;
+        for (let i = targets.length - 1; i >= 0; i--) {
+            const t = targets[i];
+            if (Math.hypot(shotX - t.x, shotY - t.y) <= t.radius) {
+                hit = true;
+                if (t.type.special) {
+                    targets.splice(i, 1);
+                    updateAmmoHUD();
+                    triggerSpecialRedirect();
+                    return;
+                }
+                score += t.type.points;
+                const label = t.type.points > 0 ? `+${t.type.points}` : `${t.type.points}`;
+                const color = t.type.points > 0 ? '#7effa6' : '#ff6b6b';
+                popups.push({ x: t.x, y: t.y - 10, text: label, color, life: 1 });
+                targets.splice(i, 1);
+                break;
+            }
+        }
+
+        if (!hit) {
+            bulletHoles.push({ x: shotX, y: shotY, life: 1 });
+        }
+
+        updateHUD();
+    }
+
+    // === OVLÁDÁNÍ (PC I MOBIL) ===
+    function updateAimFromEvent(e) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        aim.x = Math.max(0, Math.min(canvas.width, (e.clientX - rect.left) * scaleX));
+        aim.y = Math.max(0, Math.min(canvas.height, (e.clientY - rect.top) * scaleY));
+    }
+
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    canvas.addEventListener('pointermove', (e) => {
+        if (gamesMenu.classList.contains('open')) return;
+        updateAimFromEvent(e);
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+        if (state !== 'playing' || gamesMenu.classList.contains('open')) return;
+        e.preventDefault();
+        updateAimFromEvent(e);
+
+        if (e.pointerType === 'mouse') {
+            if (e.button === 2) {
+                setAiming(true);
+            } else if (e.button === 0) {
+                fire();
+            }
+        }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+        if (e.pointerType === 'mouse' && e.button === 2) {
+            setAiming(false);
+        }
+    });
+
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && gamesMenu.classList.contains('open')) {
+            setMenuOpen(false);
+            return;
+        }
+        if (state !== 'playing') return;
+        if (e.code === 'KeyR') {
+            startReload();
+        } else if (e.key === 'Shift') {
+            setAiming(true);
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        if (e.key === 'Shift') {
+            setAiming(false);
+        }
+    });
+
+    // Mobilní tlačítka
+    mobileAimBtn.addEventListener('click', () => {
+        if (state !== 'playing') return;
+        setAiming(!isAiming);
+    });
+    mobileFireBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        fire();
+    });
+    mobileReloadBtn.addEventListener('click', startReload);
+
+    // === UPDATE ===
+    function update(dt, now) {
+        if (recoil > 0) recoil = Math.max(0, recoil - 0.1 * dt);
+        if (muzzleFlash > 0) muzzleFlash = Math.max(0, muzzleFlash - 0.25 * dt);
+
+        if (isReloading && now - reloadStart >= RELOAD_MS) {
+            isReloading = false;
+            ammo = MAX_AMMO;
+            updateAmmoHUD();
+        }
+
+        if (state === 'playing') {
+            spawnTimer -= dt;
+            if (spawnTimer <= 0 && targets.length < 6) {
+                spawnTarget();
+                spawnTimer = 42 + Math.random() * 32;
+            }
+
+            for (let i = targets.length - 1; i >= 0; i--) {
+                const t = targets[i];
+                t.x += t.vx * dt;
+                t.bobPhase += 0.05 * dt;
+                t.y += Math.sin(t.bobPhase) * 0.45 * dt;
+                t.life -= dt;
+
+                if (t.x < -t.radius - 40 || t.x > canvas.width + t.radius + 40 || t.life <= 0) {
+                    targets.splice(i, 1);
+                }
+            }
+        }
+
+        for (let i = smokes.length - 1; i >= 0; i--) {
+            const s = smokes[i];
+            s.x += s.vx * dt;
+            s.y += s.vy * dt;
+            s.r += 0.45 * dt;
+            s.alpha -= 0.014 * dt;
+            if (s.alpha <= 0) smokes.splice(i, 1);
+        }
+
+        for (let i = bulletHoles.length - 1; i >= 0; i--) {
+            bulletHoles[i].life -= 0.008 * dt;
+            if (bulletHoles[i].life <= 0) bulletHoles.splice(i, 1);
+        }
+
+        for (let i = popups.length - 1; i >= 0; i--) {
+            const p = popups[i];
+            p.y -= 1.2 * dt;
+            p.life -= 0.022 * dt;
+            if (p.life <= 0) popups.splice(i, 1);
+        }
+    }
+
+    // === VYKRESLOVÁNÍ ===
+    function drawBackground() {
+        const wall = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        wall.addColorStop(0, '#364559');
+        wall.addColorStop(0.7, '#222d3b');
+        wall.addColorStop(1, '#161d26');
+        ctx.fillStyle = wall;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.lineWidth = 3;
+        for (const y of [110, 210, 310]) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(canvas.width, y);
+            ctx.stroke();
+        }
+    }
+
+    function drawTarget(t) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, t.radius, 0, Math.PI * 2);
+        ctx.clip();
+
+        if (isImgReady(t.type.img)) {
+            const iw = t.type.img.naturalWidth;
+            const ih = t.type.img.naturalHeight;
+            const side = Math.min(iw, ih);
+            ctx.drawImage(
+                t.type.img,
+                (iw - side) / 2, (ih - side) / 2, side, side,
+                t.x - t.radius, t.y - t.radius, t.radius * 2, t.radius * 2
+            );
+        } else {
+            ctx.fillStyle = t.type.color;
+            ctx.fillRect(t.x - t.radius, t.y - t.radius, t.radius * 2, t.radius * 2);
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 26px Segoe UI, Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(t.type.label, t.x, t.y);
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, t.radius, 0, Math.PI * 2);
+        ctx.strokeStyle = t.type.special ? '#ffd166' : (t.type.points > 0 ? '#7effa6' : '#ff6b6b');
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function drawGun(now) {
+        const gun = getGunPos();
+        const reloadOffset = isReloading
+            ? Math.sin(Math.min((now - reloadStart) / RELOAD_MS, 1) * Math.PI) * 90
+            : 0;
+        const gx = gun.x;
+        const gy = gun.y + reloadOffset;
+
+        ctx.save();
+        ctx.translate(gx, gy);
+
+        // Záblesk z hlavně
+        if (muzzleFlash > 0) {
+            const flashGrad = ctx.createRadialGradient(0, -124, 4, 0, -124, 42 * muzzleFlash);
+            flashGrad.addColorStop(0, `rgba(255, 255, 220, ${muzzleFlash})`);
+            flashGrad.addColorStop(0.5, `rgba(255, 175, 40, ${muzzleFlash * 0.85})`);
+            flashGrad.addColorStop(1, 'rgba(255, 80, 0, 0)');
+            ctx.fillStyle = flashGrad;
+            ctx.beginPath();
+            ctx.arc(0, -124, 42 * muzzleFlash, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Závěr a hlaveň pistole
+        ctx.fillStyle = '#2d343d';
+        ctx.strokeStyle = '#14181d';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(-18, -118, 36, 78, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Světlejší horní hrana závěru + muška
+        ctx.fillStyle = '#485463';
+        ctx.fillRect(-10, -114, 20, 62);
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(-2.5, -117, 5, 8);
+
+        // Ruka držící pistoli
+        ctx.fillStyle = '#e0b08a';
+        ctx.strokeStyle = '#a87854';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(-28, -56, 56, 72, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        // Rukáv
+        ctx.fillStyle = '#203040';
+        ctx.fillRect(-34, -4, 68, 40);
+
+        ctx.restore();
+    }
+
+    function drawCrosshair() {
+        if (state !== 'playing') return;
+        const spread = isAiming ? 6 : 22;
+
+        ctx.save();
+        ctx.translate(aim.x, aim.y);
+        ctx.strokeStyle = isAiming ? '#7effa6' : '#ffffff';
+        ctx.lineWidth = isAiming ? 2 : 2.5;
+
+        ctx.beginPath();
+        ctx.moveTo(-spread - 10, 0); ctx.lineTo(-spread, 0);
+        ctx.moveTo(spread, 0);       ctx.lineTo(spread + 10, 0);
+        ctx.moveTo(0, -spread - 10); ctx.lineTo(0, -spread);
+        ctx.moveTo(0, spread);       ctx.lineTo(0, spread + 10);
+        ctx.stroke();
+
+        ctx.fillStyle = isAiming ? '#7effa6' : '#ffcf70';
+        ctx.beginPath();
+        ctx.arc(0, 0, isAiming ? 2.5 : 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function draw(now) {
+        drawBackground();
+
+        for (const h of bulletHoles) {
+            ctx.save();
+            ctx.globalAlpha = h.life * 0.7;
+            ctx.fillStyle = '#0c0f12';
+            ctx.beginPath();
+            ctx.arc(h.x, h.y, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        for (const t of targets) {
+            drawTarget(t);
+        }
+
+        for (const s of smokes) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, s.alpha);
+            ctx.fillStyle = '#d8dee6';
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        for (const p of popups) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.font = 'bold 26px Segoe UI, Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+            ctx.lineWidth = 4;
+            ctx.strokeText(p.text, p.x, p.y);
+            ctx.fillStyle = p.color;
+            ctx.fillText(p.text, p.x, p.y);
+            ctx.restore();
+        }
+
+        drawGun(now);
+        drawCrosshair();
+
+        if (isReloading) {
+            const pct = Math.min((now - reloadStart) / RELOAD_MS, 1);
+            const bw = 180;
+            const bx = (canvas.width - bw) / 2;
+            const by = canvas.height * 0.62;
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+            ctx.fillRect(bx, by, bw, 12);
+            ctx.fillStyle = '#ffd166';
+            ctx.fillRect(bx, by, bw * pct, 12);
+            ctx.font = 'bold 15px Segoe UI, Arial, sans-serif';
+            ctx.fillStyle = '#fff';
+            ctx.textAlign = 'center';
+            ctx.fillText('Přebíjení…', canvas.width / 2, by - 8);
+        }
+    }
+
+    function gameLoop(now) {
+        if (!lastTime) lastTime = now;
+        const dt = Math.min((now - lastTime) / (1000 / 60), 2);
+        lastTime = now;
+
+        if (!gamesMenu.classList.contains('open')) {
+            update(dt, now);
+        }
+        draw(now);
+        requestAnimationFrame(gameLoop);
+    }
+
+    updateHUD();
+    requestAnimationFrame(gameLoop);
+</script>
+
+</body>
+</html>
