@@ -1,0 +1,3780 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Casino 201 – bezkocka.fun</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            padding: 62px 12px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100dvh;
+            background: #0d0816;
+            font-family: 'Courier New', Courier, monospace;
+            color: #fff;
+            user-select: none;
+            -webkit-user-select: none;
+            overscroll-behavior: none;
+        }
+
+        /* Tlačítko menu vlevo nahoře */
+        .menu-toggle {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            z-index: 1000;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            border: 2px solid #ffd166;
+            border-radius: 6px;
+            background: #1b1130;
+            color: #ffd166;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 3px 3px 0 #000;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .menu-toggle svg {
+            width: 18px;
+            height: 18px;
+            display: block;
+        }
+
+        /* Menu panel */
+        .menu-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 1001;
+            background: rgba(0, 0, 0, 0.55);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+        }
+        .menu-backdrop.open {
+            opacity: 1;
+            visibility: visible;
+        }
+        .games-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1002;
+            width: min(290px, 82vw);
+            height: 100dvh;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            text-align: left;
+            background: #181028;
+            border-right: 3px solid #ffd166;
+            box-shadow: 6px 0 24px rgba(0, 0, 0, 0.6);
+            transform: translateX(-100%);
+            visibility: hidden;
+            transition: transform 0.25s ease, visibility 0.25s ease;
+            overflow-y: auto;
+        }
+        .games-menu.open {
+            transform: translateX(0);
+            visibility: visible;
+        }
+        .menu-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #3c265e;
+        }
+        .menu-brand {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #ffd166;
+        }
+        .menu-close {
+            width: 34px;
+            height: 34px;
+            border: 2px solid #ffd166;
+            border-radius: 4px;
+            background: #2b1a4a;
+            color: #fff;
+            font-size: 1.3rem;
+            cursor: pointer;
+        }
+        .menu-section-title {
+            margin: 10px 4px 2px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #b59fd4;
+        }
+        .menu-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .menu-link {
+            display: flex;
+            align-items: center;
+            padding: 11px 13px;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            text-decoration: none;
+            color: #f4eeff;
+            background: #25173f;
+            border: 2px solid #3f2868;
+        }
+        .menu-link.active {
+            border-color: #ffd166;
+            color: #ffd166;
+            background: #35205a;
+        }
+        .menu-footer {
+            margin-top: auto;
+            padding-top: 12px;
+            border-top: 2px solid #3c265e;
+            font-size: 0.8rem;
+            color: #b59fd4;
+        }
+
+        /* Horní lišta v casinu */
+        #hud {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 8px 18px;
+            width: 100%;
+            max-width: 800px;
+            margin-bottom: 10px;
+            padding: 8px 14px;
+            background: #1b1130;
+            border: 3px solid #ffd166;
+            box-shadow: 4px 4px 0 #000;
+            font-size: 14.5px;
+            font-weight: 700;
+        }
+        .hud-coins {
+            color: #ffd166;
+            text-shadow: 1px 1px 0 #000;
+        }
+        .hud-bank {
+            color: #72efdd;
+        }
+        .hud-user {
+            color: #7effa6;
+        }
+        .hud-logout {
+            padding: 4px 10px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            color: #fff;
+            background: #8f2d38;
+            border: 2px solid #ff8c98;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        /* Herní kontejner */
+        #game-container {
+            position: relative;
+            width: 800px;
+            max-width: 100%;
+            border: 4px solid #ffd166;
+            box-shadow: 0 0 28px rgba(255, 209, 102, 0.2), 6px 6px 0 #000;
+            background: #120b21;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+        #gameCanvas {
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        /* Překryvy */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 14px;
+            background-color: rgba(14, 8, 28, 0.9);
+            overflow-y: auto;
+        }
+        .overlay.active {
+            display: flex;
+        }
+
+        /* Úvodní obrazovka s casino201.jpg */
+        #startOverlay {
+            padding: 0;
+            justify-content: flex-end;
+            background: #120b21;
+            overflow: hidden;
+        }
+        .start-bg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center top;
+            z-index: 0;
+        }
+        .start-bar {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            padding: 18px 14px 14px;
+            background: linear-gradient(180deg, rgba(14, 8, 28, 0) 0%, rgba(14, 8, 28, 0.88) 30%, rgba(14, 8, 28, 0.96) 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        .start-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .retro-box {
+            width: 100%;
+            max-width: 440px;
+            padding: 20px;
+            background: rgba(20, 12, 38, 0.92);
+            border: 4px solid #ffd166;
+            box-shadow: 6px 6px 0 #000;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .retro-title {
+            margin: 0;
+            font-size: clamp(24px, 5vw, 34px);
+            color: #ffd166;
+            text-shadow: 3px 3px 0 #8f1d2c;
+            letter-spacing: 2px;
+        }
+        .retro-sub {
+            margin: 0;
+            font-size: 13px;
+            color: #e6dcfa;
+            line-height: 1.4;
+        }
+        .retro-btn {
+            padding: 10px 15px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #160c29;
+            background: #ffd166;
+            border: 3px solid #fff3c4;
+            box-shadow: 3px 3px 0 #000;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .retro-btn:hover:not(:disabled) {
+            background: #ffe08a;
+        }
+        .retro-btn:active:not(:disabled) {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 #000;
+        }
+        .retro-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        .retro-btn.secondary {
+            background: #332058;
+            color: #fff;
+            border-color: #b58eff;
+        }
+        .retro-btn.green {
+            background: #2ecc71;
+            color: #0b2416;
+            border-color: #b8ffd6;
+        }
+        .retro-btn.danger {
+            background: #d64545;
+            color: #fff;
+            border-color: #ffb3b3;
+        }
+        .retro-btn.blue {
+            background: #3498db;
+            color: #fff;
+            border-color: #b3e0ff;
+        }
+
+        /* Formulář přihlášení / registrace */
+        .auth-input {
+            width: 100%;
+            padding: 10px 12px;
+            font-family: inherit;
+            font-size: 15px;
+            color: #fff;
+            background: #120b21;
+            border: 2px solid #9f7aea;
+            outline: none;
+        }
+        .auth-input:focus {
+            border-color: #ffd166;
+        }
+        .auth-msg {
+            min-height: 18px;
+            font-size: 13px;
+            color: #ff7b7b;
+            font-weight: 700;
+        }
+        .auth-msg.ok {
+            color: #7effa6;
+        }
+        .custom-bet-input {
+            width: 122px;
+            padding: 5px 8px;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #fff;
+            background: #120b21;
+            border: 2px solid #ffd166;
+            border-radius: 4px;
+            outline: none;
+            text-align: center;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        .custom-bet-input::placeholder {
+            color: #b9aed0;
+            font-weight: 400;
+        }
+        .custom-bet-input:disabled,
+        .allin-btn:disabled,
+        .bet-btn:disabled,
+        .bj-bet-btn:disabled,
+        .rl-chip-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        .allin-btn {
+            padding: 5px 10px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 900;
+            text-transform: uppercase;
+            background: #b91c1c;
+            color: #fff;
+            border: 2px solid #ffb3b3;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .allin-btn.active {
+            background: #ffd166;
+            color: #160c29;
+            border-color: #fff;
+        }
+        .custom-bet-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin: 3px 0;
+        }
+        #bjBetControls {
+            flex-direction: column;
+            gap: 5px;
+        }
+        .rl-chips-col {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 3px;
+        }
+
+        /* === RETRO AUTOMAT (LAS VEGAS STYL) === */
+        .slot-machine {
+            width: 100%;
+            max-width: 390px;
+            background: linear-gradient(180deg, #d8d8d8 0%, #8f96a0 18%, #e8ecef 50%, #7f8791 88%, #50565e 100%);
+            border: 4px solid #2b2e33;
+            border-radius: 24px 24px 10px 10px;
+            padding: 10px 14px 14px;
+            box-shadow: inset 0 2px 6px #fff, 6px 6px 0 #000;
+            position: relative;
+            color: #111;
+            margin: auto;
+        }
+        .slot-top {
+            background: linear-gradient(180deg, #b81d24 0%, #5c0a0e 100%);
+            border: 3px solid #ffd166;
+            border-radius: 16px 16px 6px 6px;
+            padding: 5px 10px;
+            margin-bottom: 8px;
+            color: #ffd166;
+            font-weight: 900;
+            letter-spacing: 2px;
+            font-size: 15px;
+            text-shadow: 2px 2px 0 #000;
+        }
+        .slot-paytable {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 4px 8px;
+            background: #141018;
+            color: #fff;
+            border: 2px solid #555;
+            padding: 4px 6px;
+            margin-bottom: 8px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .slot-paytable span {
+            white-space: nowrap;
+        }
+        .slot-window {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            background: #1c1c1c;
+            border: 4px solid #3c4047;
+            padding: 8px;
+            box-shadow: inset 0 8px 16px rgba(0,0,0,0.85), inset 0 -8px 16px rgba(0,0,0,0.85);
+        }
+        .reel {
+            width: 78px;
+            height: 78px;
+            background: linear-gradient(180deg, #c9c9c9 0%, #ffffff 22%, #ffffff 78%, #bdbdbd 100%);
+            border: 3px solid #222;
+            border-radius: 6px;
+            position: relative;
+            overflow: hidden;
+        }
+        .reel::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            box-shadow: inset 0 12px 14px -6px rgba(0,0,0,0.52), inset 0 -12px 14px -6px rgba(0,0,0,0.52);
+            z-index: 2;
+        }
+        .reel-strip {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            will-change: transform, filter;
+        }
+        .reel-sym {
+            width: 100%;
+            height: 72px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            font-weight: 900;
+            color: #b81d24;
+            text-shadow: 1px 1px 0 #000;
+            flex-shrink: 0;
+        }
+        .reel-sym.sym-bar {
+            font-size: 21px;
+            color: #111;
+            letter-spacing: 1px;
+            text-shadow: none;
+        }
+        .reel-sym.sym-seven {
+            font-size: 46px;
+            color: #e01e2b;
+        }
+        @keyframes reelStopBounce {
+            0%   { transform: translate3d(0, 7px, 0); }
+            55%  { transform: translate3d(0, -3px, 0); }
+            100% { transform: translate3d(0, 0, 0); }
+        }
+        .reel.stop-bounce .reel-strip {
+            animation: reelStopBounce 0.18s ease-out;
+        }
+        .reel.win {
+            background: #fff5b8;
+            box-shadow: 0 0 14px #ffd166;
+        }
+        .slot-lever {
+            position: absolute;
+            right: -22px;
+            top: 90px;
+            width: 14px;
+            height: 105px;
+            background: linear-gradient(90deg, #777, #eee, #555);
+            border: 2px solid #111;
+            border-radius: 6px;
+            cursor: pointer;
+            transform-origin: bottom center;
+            transition: transform 0.2s ease;
+        }
+        .slot-lever::before {
+            content: "";
+            position: absolute;
+            top: -16px;
+            left: -8px;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #ff6b6b, #8f1d2c);
+            border: 2px solid #111;
+        }
+        .slot-lever.pulled {
+            transform: rotate(35deg) scaleY(0.75);
+        }
+        .slot-label {
+            margin: 6px 0;
+            background: #222;
+            color: #ffd166;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 3px;
+            padding: 3px;
+            border: 2px solid #666;
+        }
+        .slot-bets,
+        .bj-bets,
+        .rl-chips {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            margin: 4px 0;
+            flex-wrap: wrap;
+        }
+        .bet-btn,
+        .bj-bet-btn,
+        .rl-chip-btn {
+            padding: 5px 10px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 800;
+            background: #2a1d42;
+            color: #fff;
+            border: 2px solid #aaa;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .bet-btn.active,
+        .bj-bet-btn.active,
+        .rl-chip-btn.active {
+            background: #ffd166;
+            color: #160c29;
+            border-color: #fff;
+        }
+        .slot-msg {
+            min-height: 22px;
+            font-size: 13px;
+            font-weight: 800;
+            color: #ffd166;
+            background: #140c24;
+            border: 2px solid #ffd166;
+            padding: 4px 6px;
+            margin: 6px 0;
+        }
+        .slot-msg.win {
+            color: #7effa6;
+            border-color: #7effa6;
+        }
+        .slot-msg.lose {
+            color: #ff8c98;
+            border-color: #ff8c98;
+        }
+
+        /* === BLACKJACK – ZELENÝ STŮL === */
+        #bjOverlay {
+            background: #0d0816;
+            padding: 8px;
+        }
+        .bj-table {
+            width: 100%;
+            height: 100%;
+            min-height: 455px;
+            background: radial-gradient(circle at 50% 35%, #248a52 0%, #145c34 68%, #0a361e 100%);
+            border: 5px solid #5c3a21;
+            outline: 3px solid #ffd166;
+            border-radius: 18px;
+            box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.55);
+            padding: 10px 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+            margin: auto;
+        }
+        .bj-topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding-bottom: 6px;
+            border-bottom: 2px solid rgba(255, 209, 102, 0.35);
+            font-size: 14px;
+            font-weight: 800;
+        }
+        .bj-title {
+            color: #ffd166;
+            text-shadow: 2px 2px 0 #082917;
+            letter-spacing: 2px;
+            font-size: 16px;
+        }
+                .bj-dealer-area {
+            position: relative;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 108px;
+        }
+        .bj-deck-wrap {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            pointer-events: none;
+        }
+        .bj-shoe-label {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            color: #e9fff1;
+            text-shadow: 1px 1px 0 #000;
+        }
+        .bj-deck-stack {
+            width: 60px;
+            height: 82px;
+            padding: 4px;
+            border-radius: 7px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1.5px solid rgba(255, 209, 102, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .bj-deck-card {
+            width: 48px;
+            height: 70px;
+            border-radius: 5px;
+            background: repeating-linear-gradient(
+                45deg,
+                #8f1d2c,
+                #8f1d2c 5px,
+                #b8293a 5px,
+                #b8293a 10px
+            );
+            border: 2.5px solid #fff3c4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform: rotate(-6deg);
+            transition: transform 0.12s ease;
+        }
+        .bj-deck-card::after {
+            content: "201";
+            background: #1a0c12;
+            color: #ffd166;
+            font-size: 10px;
+            font-weight: 900;
+            padding: 2px 4px;
+            border: 1px solid #ffd166;
+        }
+        .bj-deck-card.drawing {
+            transform: rotate(-13deg) translate(-12px, 6px) scale(0.95);
+        }
+        .bj-deck-count {
+            font-size: 10px;
+            font-weight: 800;
+            color: #ffd166;
+            background: rgba(0, 0, 0, 0.55);
+            border: 1px solid rgba(255, 209, 102, 0.6);
+            border-radius: 4px;
+            padding: 1px 6px;
+            white-space: nowrap;
+        }
+        .bj-zone {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+        .bj-zone-header {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: #e9fff1;
+            text-shadow: 1px 1px 0 #000;
+        }
+        .bj-val-badge {
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: rgba(0, 0, 0, 0.55);
+            border: 1.5px solid #ffd166;
+            color: #ffd166;
+            font-size: 13px;
+        }
+        .bj-cards {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            min-height: 82px;
+        }
+        .bj-card {
+            width: 56px;
+            height: 80px;
+            border-radius: 6px;
+            background: #fdfdf8;
+            border: 2px solid #1b1b1b;
+            box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45);
+            color: #161616;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            flex-shrink: 0;
+        }
+        .bj-card.red {
+            color: #c9202d;
+        }
+        .bj-card .c-corner-top {
+            position: absolute;
+            top: 3px;
+            left: 5px;
+            font-size: 12px;
+            line-height: 1;
+        }
+        .bj-card .c-center {
+            font-size: 26px;
+            line-height: 1;
+        }
+        .bj-card .c-corner-bot {
+            position: absolute;
+            bottom: 3px;
+            right: 5px;
+            font-size: 12px;
+            line-height: 1;
+            transform: rotate(180deg);
+        }
+        .bj-card.back {
+            background: repeating-linear-gradient(
+                45deg,
+                #8f1d2c,
+                #8f1d2c 6px,
+                #b8293a 6px,
+                #b8293a 12px
+            );
+            border: 3px solid #fff3c4;
+        }
+        .bj-card.back::after {
+            content: "201";
+            background: #1a0c12;
+            color: #ffd166;
+            font-size: 11px;
+            padding: 2px 4px;
+            border: 1px solid #ffd166;
+        }
+        .bj-hands-wrap {
+            display: flex;
+            justify-content: center;
+            align-items: stretch;
+            flex-wrap: wrap;
+            gap: 10px;
+            width: 100%;
+            min-height: 118px;
+        }
+        .bj-hand {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 6px 10px;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.18);
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            min-width: 155px;
+        }
+        .bj-hand.active-hand {
+            border-color: #ffd166;
+            background: rgba(255, 209, 102, 0.12);
+            box-shadow: 0 0 12px rgba(255, 209, 102, 0.45);
+        }
+        .bj-hand-result {
+            font-size: 12px;
+            font-weight: 800;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        .bj-hand-result.win { background: #14532d; color: #7effa6; }
+        .bj-hand-result.lose { background: #5c141d; color: #ff99a4; }
+        .bj-hand-result.push { background: #4a3f15; color: #ffe08a; }
+
+        .bj-msg,
+        .rl-msg,
+        .atm-msg {
+            width: 100%;
+            padding: 5px 8px;
+            background: rgba(8, 30, 18, 0.88);
+            border: 2px solid #ffd166;
+            color: #ffd166;
+            font-size: 12.5px;
+            font-weight: 800;
+            min-height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1.25;
+        }
+        .bj-msg.win, .rl-msg.win, .atm-msg.win { border-color: #7effa6; color: #7effa6; }
+        .bj-msg.lose, .rl-msg.lose, .atm-msg.lose { border-color: #ff8c98; color: #ff8c98; }
+        .bj-msg.push, .rl-msg.push { border-color: #ffe08a; color: #ffe08a; }
+
+        .bj-controls-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .bj-controls-row.hidden {
+            display: none;
+        }
+        .bj-footer-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding-top: 4px;
+        }
+        .bj-rules-note {
+            font-size: 11px;
+            color: #c8ebd5;
+        }
+
+        /* === RULETA (EVROPSKÁ – 0 AŽ 36) === */
+        #rlOverlay {
+            background: #0d0816;
+            padding: 8px;
+        }
+        .rl-table {
+            width: 100%;
+            height: 100%;
+            min-height: 455px;
+            background: radial-gradient(circle at 30% 40%, #1d6f42 0%, #0f4428 70%, #082917 100%);
+            border: 5px solid #5c3a21;
+            outline: 3px solid #ffd166;
+            border-radius: 18px;
+            box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.55);
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+            margin: auto;
+        }
+        .rl-topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding-bottom: 6px;
+            border-bottom: 2px solid rgba(255, 209, 102, 0.35);
+            font-size: 13px;
+            font-weight: 800;
+        }
+        .rl-history {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            min-height: 22px;
+        }
+        .rl-dot {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 900;
+            border: 1.5px solid #ffd166;
+            color: #fff;
+        }
+        .rl-dot.red { background: #c0232f; }
+        .rl-dot.black { background: #18181b; }
+        .rl-dot.green { background: #15803d; }
+
+        .rl-main {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex: 1;
+        }
+        .rl-wheel-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            width: 220px;
+            flex-shrink: 0;
+        }
+        #rouletteCanvas {
+            width: 210px;
+            height: 210px;
+            border-radius: 50%;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+        }
+        .rl-payout-note {
+            font-size: 10.5px;
+            color: #d6f5e3;
+            line-height: 1.3;
+        }
+
+        .rl-board-col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            width: 100%;
+            min-width: 0;
+        }
+        .rl-num-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 3px;
+        }
+        .rl-dozens-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+        }
+        .rl-outside-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 4px;
+        }
+        .rl-spot {
+            position: relative;
+            padding: 8px 2px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 800;
+            color: #fff;
+            background: #14532d;
+            border: 1.5px solid rgba(255, 255, 255, 0.55);
+            border-radius: 4px;
+            cursor: pointer;
+            line-height: 1.1;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .rl-spot.zero {
+            width: 100%;
+            padding: 7px;
+            background: #15803d;
+            font-size: 13px;
+        }
+        .rl-spot.red {
+            background: #b91c1c;
+        }
+        .rl-spot.black {
+            background: #1c1917;
+        }
+        .rl-spot.outside {
+            padding: 7px 3px;
+            font-size: 11px;
+        }
+        .rl-spot:hover:not(:disabled) {
+            filter: brightness(1.2);
+            border-color: #ffd166;
+        }
+        .rl-spot.has-bet {
+            border-color: #ffd166;
+            box-shadow: inset 0 0 0 1px #ffd166;
+        }
+        .rl-spot.rl-win-hit {
+            border: 2.5px solid #fff !important;
+            box-shadow: 0 0 12px #ffd166, inset 0 0 8px #ffd166;
+        }
+        .rl-chip-badge {
+            position: absolute;
+            top: -6px;
+            right: -4px;
+            background: #ffd166;
+            color: #160c29;
+            font-size: 9px;
+            font-weight: 900;
+            padding: 1px 4px;
+            border-radius: 999px;
+            border: 1px solid #000;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .rl-bottom {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding-top: 6px;
+            border-top: 2px solid rgba(255, 209, 102, 0.35);
+        }
+        .rl-bet-summary {
+            font-size: 12.5px;
+            font-weight: 800;
+            color: #fff3c4;
+        }
+        .rl-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+        }
+
+        /* === BANKOMAT (ATM 201) === */
+        #atmOverlay {
+            background: #0d0816;
+            padding: 8px;
+            justify-content: flex-start;
+        }
+        .atm-panel {
+            position: relative;
+            width: 100%;
+            min-height: 100%;
+            background: linear-gradient(180deg, #1b304d 0%, #101e33 100%);
+            border: 4px solid #72efdd;
+            outline: 3px solid #000;
+            border-radius: 12px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            text-align: left;
+            margin: 0 auto;
+        }
+        .atm-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding-bottom: 6px;
+            border-bottom: 2px solid rgba(114, 239, 221, 0.35);
+        }
+        .atm-title {
+            color: #72efdd;
+            font-size: 17px;
+            font-weight: 900;
+            letter-spacing: 1.5px;
+            text-shadow: 2px 2px 0 #000;
+        }
+        .atm-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+        .atm-stat {
+            background: rgba(8, 16, 28, 0.72);
+            border: 2px solid #355880;
+            border-radius: 6px;
+            padding: 6px 8px;
+            text-align: center;
+        }
+        .atm-stat-label {
+            font-size: 10.5px;
+            color: #a9c6e8;
+            text-transform: uppercase;
+        }
+        .atm-stat-val {
+            font-size: 14px;
+            font-weight: 900;
+            margin-top: 2px;
+        }
+        .atm-stat-val.pos { color: #7effa6; }
+        .atm-stat-val.neg { color: #ff7b7b; }
+        .atm-stat-val.gold { color: #ffd166; }
+        .atm-stat-val.cyan { color: #72efdd; }
+
+        .atm-interest-bar {
+            font-size: 11px;
+            color: #bfe8ff;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 3px 6px;
+            border-radius: 4px;
+        }
+        .atm-msg {
+            background: rgba(8, 16, 28, 0.9);
+            border-color: #72efdd;
+            color: #72efdd;
+            text-align: center;
+        }
+
+        .atm-card {
+            background: rgba(9, 17, 30, 0.72);
+            border: 2px solid #416792;
+            border-radius: 8px;
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .atm-card h3 {
+            margin: 0;
+            font-size: 13px;
+            color: #ffd166;
+            letter-spacing: 0.5px;
+        }
+        .atm-loans-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+        .atm-card.shark {
+            border-color: #a83c48;
+            background: rgba(38, 12, 18, 0.65);
+        }
+        .atm-card.shark h3 {
+            color: #ff8c98;
+        }
+        .atm-loan-info {
+            font-size: 11.5px;
+            color: #dceaff;
+            line-height: 1.35;
+        }
+        .atm-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+        .atm-input {
+            flex: 1;
+            min-width: 90px;
+            padding: 6px 8px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            color: #fff;
+            background: #0b1422;
+            border: 2px solid #72efdd;
+            outline: none;
+        }
+        .atm-btn {
+            padding: 6px 10px;
+            font-size: 11.5px;
+            letter-spacing: 0.3px;
+            border-width: 2px;
+            box-shadow: 2px 2px 0 #000;
+        }
+        .atm-reset-box {
+            background: rgba(74, 16, 22, 0.92);
+            border: 2px solid #ff7b7b;
+            border-radius: 8px;
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 12px;
+            color: #ffe3e3;
+        }
+        .atm-reset-box.hidden {
+            display: none;
+        }
+        .atm-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: auto;
+            padding-top: 6px;
+            border-top: 2px solid rgba(114, 239, 221, 0.25);
+        }
+
+        /* Překryv tipodalkana.png při záporném čistém jmění (AC + Kč - dluhy < 0) */
+        .atm-neg-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 900;
+            background: rgba(12, 5, 10, 0.94);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 18px;
+            text-align: center;
+        }
+        .atm-neg-overlay.active {
+            display: flex;
+        }
+        .atm-neg-overlay img {
+            max-width: min(560px, 92vw);
+            max-height: 62vh;
+            border: 4px solid #ff5b61;
+            box-shadow: 0 0 28px rgba(255, 91, 97, 0.45);
+            object-fit: contain;
+        }
+        .atm-neg-fallback {
+            display: none;
+            padding: 20px;
+            border: 3px dashed #ff5b61;
+            color: #ff99a4;
+            font-weight: 800;
+            max-width: 440px;
+        }
+
+        /* Plovoucí tlačítko "Sednout si" */
+        #sitBtn {
+            position: absolute;
+            left: 50%;
+            bottom: 16px;
+            transform: translateX(-50%);
+            display: none;
+            z-index: 10;
+            padding: 10px 22px;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 800;
+            color: #160c29;
+            background: #7effa6;
+            border: 3px solid #fff;
+            box-shadow: 4px 4px 0 #000;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        #sitBtn.visible {
+            display: block;
+            animation: blinkBtn 0.9s infinite alternate;
+        }
+        @keyframes blinkBtn {
+            from { transform: translateX(-50%) scale(1); }
+            to { transform: translateX(-50%) scale(1.05); }
+        }
+
+        /* Dotykový D-pad pro mobil */
+        #mobile-pad {
+            display: none;
+            margin-top: 12px;
+            grid-template-columns: repeat(3, 56px);
+            grid-template-rows: repeat(2, 52px);
+            gap: 6px;
+            justify-content: center;
+        }
+        .pad-btn {
+            font-family: inherit;
+            font-size: 20px;
+            font-weight: 800;
+            color: #ffd166;
+            background: #1b1130;
+            border: 3px solid #ffd166;
+            box-shadow: 3px 3px 0 #000;
+            touch-action: none;
+            cursor: pointer;
+        }
+        .pad-btn:active {
+            background: #3a2468;
+        }
+        .pad-up    { grid-column: 2; grid-row: 1; }
+        .pad-left  { grid-column: 1; grid-row: 2; }
+        .pad-down  { grid-column: 2; grid-row: 2; }
+        .pad-right { grid-column: 3; grid-row: 2; }
+
+        .instructions {
+            margin-top: 10px;
+            font-size: 13px;
+            color: #cbbfe0;
+            text-align: center;
+            max-width: 800px;
+        }
+
+        @media (pointer: coarse), (max-width: 760px) {
+            #mobile-pad {
+                display: grid;
+            }
+        }
+        @media (max-width: 600px) {
+            body {
+                padding: 58px 8px 14px;
+            }
+            #hud {
+                font-size: 13px;
+                padding: 6px 10px;
+                gap: 6px 12px;
+            }
+            #game-container.modal-open canvas#gameCanvas,
+            #game-container.modal-open #sitBtn {
+                display: none !important;
+            }
+            #game-container.modal-open .overlay.active {
+                position: relative;
+                inset: auto;
+                min-height: 410px;
+            }
+            #game-container.modal-open #startOverlay.active {
+                min-height: auto;
+            }
+            .start-bg {
+                position: relative;
+                height: auto;
+                object-fit: contain;
+            }
+            .start-bar {
+                background: rgba(14, 8, 28, 0.96);
+                padding: 12px;
+            }
+            #game-container.modal-open ~ #mobile-pad {
+                display: none !important;
+            }
+                        .reel { width: 66px; height: 66px; }
+            .reel-sym { height: 60px; font-size: 34px; }
+            .reel-sym.sym-seven { font-size: 38px; }
+            .bj-dealer-area { flex-direction: column; gap: 6px; min-height: auto; }
+            .bj-deck-wrap { position: static; transform: none; flex-direction: row; gap: 8px; }
+            .bj-deck-stack { width: 34px; height: 46px; padding: 2px; }
+            .bj-deck-card { width: 28px; height: 40px; border-width: 1.5px; }
+            .bj-deck-card::after { font-size: 7px; padding: 1px 2px; }
+            .rl-chips-col { align-items: center; }
+            .slot-lever { display: none; }
+            .bj-card { width: 48px; height: 70px; }
+            .bj-card .c-center { font-size: 22px; }
+            .bj-hand { min-width: 132px; padding: 5px 6px; }
+            .bj-table { min-height: 430px; padding: 8px; }
+            .rl-table { min-height: auto; padding: 8px; }
+            .rl-main { flex-direction: column; }
+            .rl-wheel-col { width: 100%; }
+            #rouletteCanvas { width: 185px; height: 185px; }
+            .rl-num-grid { grid-template-columns: repeat(6, 1fr); gap: 4px; }
+            .rl-outside-grid { grid-template-columns: repeat(3, 1fr); }
+            .rl-spot { padding: 10px 2px; font-size: 13px; }
+            .rl-bottom { justify-content: center; }
+            .atm-stats { grid-template-columns: repeat(2, 1fr); }
+            .atm-loans-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Menu vlevo nahoře -->
+    <button class="menu-toggle" id="menuToggle" type="button" aria-label="Otevřít menu her" aria-expanded="false" aria-controls="gamesMenu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <line x1="3" y1="12" x2="21" y2="12"/>
+            <line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+        <span>Hry</span>
+    </button>
+
+    <div class="menu-backdrop" id="menuBackdrop"></div>
+
+    <nav class="games-menu" id="gamesMenu" aria-label="Menu her" aria-hidden="true">
+        <div class="menu-header">
+            <span class="menu-brand">bezkocka.fun</span>
+            <button class="menu-close" id="menuClose" type="button" aria-label="Zavřít menu">&times;</button>
+        </div>
+        <ul class="menu-list">
+            <li><a href="index.html" class="menu-link">🏠 Úvod</a></li>
+        </ul>
+        <div class="menu-section-title">Hry</div>
+        <ul class="menu-list">
+            <li><a href="rybareni.html" class="menu-link">🎣 Chytit rybu</a></li>
+            <li><a href="agartha.html" class="menu-link">🌌 Cesta do Agarthy</a></li>
+            <li><a href="strelnice.html" class="menu-link">🎯 Střelnice</a></li>
+            <li><a href="casino201.html" class="menu-link active">🎰 Casino 201</a></li>
+        </ul>
+        <div class="menu-footer">© 2027 bezkocka.fun</div>
+    </nav>
+
+    <div id="hud">
+        <div class="hud-user">Hráč: <span id="hudUsername">–</span></div>
+        <div class="hud-coins">AC: <span id="hudCoins">0</span></div>
+        <div class="hud-bank">Účet: <span id="hudBank">4 000</span> Kč</div>
+        <button type="button" class="hud-logout" id="logoutBtn" style="display:none;">Odhlásit</button>
+    </div>
+
+    <div id="game-container" class="modal-open">
+        <canvas id="gameCanvas" width="800" height="500"></canvas>
+
+        <button type="button" id="sitBtn">Sednout si (E)</button>
+
+        <!-- Úvodní obrazovka (casino201.jpg) -->
+        <div class="overlay active" id="startOverlay">
+            <img src="casino201.jpg" alt="Casino 201" class="start-bg">
+            <div class="start-bar">
+                <p class="retro-sub">Pouze virtuální měna <strong>A coin</strong> a fiktivní účet v <strong>Kč</strong> – žádné reálné peníze.</p>
+                <div class="start-buttons">
+                    <button type="button" class="retro-btn" id="playGuestBtn">Hrát bez přihlášení</button>
+                    <button type="button" class="retro-btn secondary" id="openLoginBtn">Přihlásit se</button>
+                    <button type="button" class="retro-btn secondary" id="openRegisterBtn">Registrace</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Přihlášení / Registrace -->
+        <div class="overlay" id="authOverlay">
+            <div class="retro-box">
+                <h2 class="retro-title" id="authTitle" style="font-size:24px;">Přihlášení</h2>
+                <input type="text" class="auth-input" id="authUser" placeholder="Uživatelské jméno" maxlength="16" autocomplete="username">
+                <input type="password" class="auth-input" id="authPass" placeholder="Heslo" maxlength="32" autocomplete="current-password">
+                <div class="auth-msg" id="authMsg"></div>
+                <button type="button" class="retro-btn" id="authSubmitBtn">Potvrdit</button>
+                <button type="button" class="retro-btn secondary" id="authBackBtn">Zpět</button>
+            </div>
+        </div>
+
+        <!-- Okno Automaty -->
+        <div class="overlay" id="slotsOverlay">
+            <div class="slot-machine">
+                <div class="slot-top">★ LAS VEGAS 201 ★</div>
+                <div class="slot-paytable">
+                    <span>777: 50×</span>
+                    <span>BAR: 20×</span>
+                    <span>🔔: 12×</span>
+                    <span>🍉: 8×</span>
+                    <span>🍋: 5×</span>
+                    <span>🍒: 3×</span>
+                </div>
+                <div class="slot-window">
+                    <div class="reel" id="reel0"><div class="reel-strip"><div class="reel-sym sym-seven">7</div></div></div>
+                    <div class="reel" id="reel1"><div class="reel-strip"><div class="reel-sym sym-seven">7</div></div></div>
+                    <div class="reel" id="reel2"><div class="reel-strip"><div class="reel-sym sym-seven">7</div></div></div>
+                </div>
+                <div class="slot-lever" id="slotLever" title="Zatáhni za páku!"></div>
+                <div class="slot-label">JACKPOT</div>
+
+                <div class="slot-msg" id="slotMsg">Vyber sázku a roztoč válce!</div>
+
+                                <div class="slot-bets">
+                    <button type="button" class="bet-btn active" data-bet="10">10</button>
+                    <button type="button" class="bet-btn" data-bet="25">25</button>
+                    <button type="button" class="bet-btn" data-bet="50">50</button>
+                    <button type="button" class="bet-btn" data-bet="100">100</button>
+                    <button type="button" class="allin-btn" id="slotAllInBtn">Vsadit vše</button>
+                </div>
+                <div class="custom-bet-row">
+                    <input type="number" class="custom-bet-input" id="slotCustomBet" min="1" step="1" placeholder="Vlastní sázka">
+                </div>
+
+                <p class="hud-coins" style="margin:6px 0; color:#111; text-shadow:none; font-size:14px;">
+                    Zůstatek: <strong id="slotCoins">0</strong> A coin
+                </p>
+
+                <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+                    <button type="button" class="retro-btn" id="spinBtn">ROZTOČIT (<span id="slotBetLabel">10</span>)</button>
+                    <button type="button" class="retro-btn secondary" id="closeSlotsBtn">Vstát</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Okno Blackjack (zelený stůl) -->
+        <div class="overlay" id="bjOverlay">
+            <div class="bj-table">
+                <div class="bj-topbar">
+                    <span class="bj-title">♠ BLACKJACK 201 ♥</span>
+                    <span class="hud-coins">Zůstatek: <strong id="bjCoins">0</strong> A coin</span>
+                </div>
+
+                                <div class="bj-dealer-area">
+                    <div class="bj-zone">
+                        <div class="bj-zone-header">
+                            <span>Krupiér (bere do 17)</span>
+                            <span class="bj-val-badge" id="bjDealerVal">–</span>
+                        </div>
+                        <div class="bj-cards" id="bjDealerCards"></div>
+                    </div>
+
+                    <div class="bj-deck-wrap" id="bjDeckWrap" title="Balíček karet (4×52)">
+                        <div class="bj-shoe-label">BALÍČEK</div>
+                        <div class="bj-deck-stack">
+                            <div class="bj-deck-card" id="bjDeckTop"></div>
+                        </div>
+                        <div class="bj-deck-count" id="bjDeckCount">208 karet</div>
+                    </div>
+                </div>
+
+                <div class="bj-msg" id="bjMsg">Vyber sázku a klikni na Rozdat!</div>
+
+                <div class="bj-hands-wrap" id="bjPlayerHands"></div>
+
+                <div class="bj-controls-row" id="bjBetControls">
+                    <div class="bj-bets" id="bjBetBtns">
+                        <button type="button" class="bj-bet-btn" data-bet="10">10</button>
+                        <button type="button" class="bj-bet-btn active" data-bet="25">25</button>
+                        <button type="button" class="bj-bet-btn" data-bet="50">50</button>
+                        <button type="button" class="bj-bet-btn" data-bet="100">100</button>
+                        <button type="button" class="bj-bet-btn" data-bet="250">250</button>
+                        <button type="button" class="allin-btn" id="bjAllInBtn">Vsadit vše</button>
+                    </div>
+                    <div class="custom-bet-row">
+                        <input type="number" class="custom-bet-input" id="bjCustomBet" min="1" step="1" placeholder="Vlastní sázka">
+                        <button type="button" class="retro-btn" id="bjDealBtn">Rozdat (<span id="bjBetLabel">25</span>)</button>
+                    </div>
+                </div>
+
+                <div class="bj-controls-row hidden" id="bjActionControls">
+                    <button type="button" class="retro-btn green" id="bjHitBtn">Hit</button>
+                    <button type="button" class="retro-btn danger" id="bjStandBtn">Stand</button>
+                    <button type="button" class="retro-btn" id="bjDoubleBtn">Double Down</button>
+                    <button type="button" class="retro-btn blue" id="bjSplitBtn">Split</button>
+                </div>
+
+                <div class="bj-controls-row hidden" id="bjDoneControls">
+                    <button type="button" class="retro-btn" id="bjNewRoundBtn">Nové kolo</button>
+                </div>
+
+                <div class="bj-footer-row">
+                    <span class="bj-rules-note">Blackjack 3:2 • Remíza vrací sázku</span>
+                    <button type="button" class="retro-btn secondary" id="closeBjBtn" style="padding:7px 14px; font-size:12px;">Vstát</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Okno Ruleta (evropská 0–36) -->
+        <div class="overlay" id="rlOverlay">
+            <div class="rl-table">
+                <div class="rl-topbar">
+                    <span class="bj-title">● RULETA 201 ●</span>
+                    <div class="rl-history" id="rlHistory" title="Poslední padlá čísla"></div>
+                    <span class="hud-coins">Zůstatek: <strong id="rlCoins">0</strong> A coin</span>
+                </div>
+
+                <div class="rl-main">
+                    <div class="rl-wheel-col">
+                        <canvas id="rouletteCanvas" width="260" height="260"></canvas>
+                        <div class="rl-msg" id="rlMsg">Zvol žeton, klikni na pole a roztoč!</div>
+                        <div class="rl-payout-note">Číslo: 35:1 • Tucet: 2:1 • Barva/Sudá/1–18: 1:1</div>
+                    </div>
+
+                    <div class="rl-board-col">
+                        <button type="button" class="rl-spot zero" data-bet="n:0">0</button>
+                        <div class="rl-num-grid" id="rlNumGrid"></div>
+                        <div class="rl-dozens-grid">
+                            <button type="button" class="rl-spot outside" data-bet="d1">1–12 (2:1)</button>
+                            <button type="button" class="rl-spot outside" data-bet="d2">13–24 (2:1)</button>
+                            <button type="button" class="rl-spot outside" data-bet="d3">25–36 (2:1)</button>
+                        </div>
+                        <div class="rl-outside-grid">
+                            <button type="button" class="rl-spot outside" data-bet="low">1–18</button>
+                            <button type="button" class="rl-spot outside" data-bet="even">Sudá</button>
+                            <button type="button" class="rl-spot outside red" data-bet="red">Červená</button>
+                            <button type="button" class="rl-spot outside black" data-bet="black">Černá</button>
+                            <button type="button" class="rl-spot outside" data-bet="odd">Lichá</button>
+                            <button type="button" class="rl-spot outside" data-bet="high">19–36</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rl-bottom">
+                    <div class="rl-chips-col">
+                        <div class="rl-chips">
+                            <button type="button" class="rl-chip-btn" data-chip="10">10</button>
+                            <button type="button" class="rl-chip-btn active" data-chip="25">25</button>
+                            <button type="button" class="rl-chip-btn" data-chip="50">50</button>
+                            <button type="button" class="rl-chip-btn" data-chip="100">100</button>
+                            <button type="button" class="rl-chip-btn" data-chip="250">250</button>
+                            <button type="button" class="allin-btn" id="rlAllInBtn">Vsadit vše</button>
+                        </div>
+                        <div class="custom-bet-row">
+                            <input type="number" class="custom-bet-input" id="rlCustomChip" min="1" step="1" placeholder="Vlastní sázka">
+                            <span class="rl-bet-summary">Vsazeno: <span id="rlTotalBet">0</span> A coin</span>
+                        </div>
+                    </div>
+
+                    <div class="rl-actions">
+                        <button type="button" class="retro-btn" id="rlSpinBtn" style="padding:8px 14px; font-size:13px;">Roztočit</button>
+                        <button type="button" class="retro-btn blue" id="rlRepeatBtn" style="padding:8px 11px; font-size:12px;">Zopakovat</button>
+                        <button type="button" class="retro-btn danger" id="rlClearBtn" style="padding:8px 11px; font-size:12px;">Smazat</button>
+                        <button type="button" class="retro-btn secondary" id="closeRlBtn" style="padding:8px 11px; font-size:12px;">Vstát</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Okno Bankomat (ATM 201) -->
+        <div class="overlay" id="atmOverlay">
+            <div class="atm-panel">
+                <div class="atm-header">
+                    <span class="atm-title">💳 BANKOMAT 201 (1 AC = 1 Kč)</span>
+                    <span style="font-size:11px; color:#a9c6e8;">Úrok účtu: +5 % týdně</span>
+                </div>
+
+                <div class="atm-stats">
+                    <div class="atm-stat">
+                        <div class="atm-stat-label">A coiny</div>
+                        <div class="atm-stat-val gold" id="atmCoins">0 AC</div>
+                    </div>
+                    <div class="atm-stat">
+                        <div class="atm-stat-label">Bankovní účet</div>
+                        <div class="atm-stat-val cyan" id="atmBank">4 000 Kč</div>
+                    </div>
+                    <div class="atm-stat">
+                        <div class="atm-stat-label">Dluhy celkem</div>
+                        <div class="atm-stat-val neg" id="atmDebt">0 Kč</div>
+                    </div>
+                    <div class="atm-stat">
+                        <div class="atm-stat-label">Čisté jmění</div>
+                        <div class="atm-stat-val pos" id="atmNet">5 000 Kč</div>
+                    </div>
+                </div>
+
+                <div class="atm-interest-bar" id="atmInterestInfo">Další úrok (+5 %): –</div>
+                <div class="atm-msg" id="atmMsg">Zvol částku pro převod nebo vyber půjčku.</div>
+
+                <!-- Vklad a výběr -->
+                <div class="atm-card">
+                    <h3>Převod mezi účtem a kasinem (1 AC = 1 Kč)</h3>
+                    <div class="atm-row">
+                        <input type="number" class="atm-input" id="atmAmount" min="1" step="1" placeholder="Částka (např. 500)">
+                        <button type="button" class="retro-btn green atm-btn" id="atmDepositBtn">Vložit AC → Kč</button>
+                        <button type="button" class="retro-btn atm-btn" id="atmWithdrawBtn">Vybrat Kč → AC</button>
+                        <button type="button" class="retro-btn blue atm-btn" id="atmDepositAllBtn">Vložit vše</button>
+                        <button type="button" class="retro-btn secondary atm-btn" id="atmWithdrawAllBtn">Vybrat vše</button>
+                    </div>
+                </div>
+
+                <!-- Půjčky -->
+                <div class="atm-loans-grid">
+                    <!-- Banka -->
+                    <div class="atm-card">
+                        <h3>🏦 Půjčka: Banka</h3>
+                        <div class="atm-loan-info" id="bankLoanStatus">
+                            Max. 5 000 Kč • Vrátíš +10 % • Jen 1 aktivní půjčka.
+                        </div>
+                        <div class="atm-row" id="bankLoanTakeWrap">
+                            <input type="number" class="atm-input" id="bankLoanAmount" min="1" max="5000" step="1" placeholder="1 – 5000 Kč">
+                            <button type="button" class="retro-btn atm-btn" id="bankLoanTakeBtn">Půjčit (+10 %)</button>
+                        </div>
+                        <div class="atm-row" id="bankLoanRepayWrap" style="display:none;">
+                            <input type="number" class="atm-input" id="bankLoanRepayAmount" min="1" step="1" placeholder="Splátka z účtu">
+                            <button type="button" class="retro-btn green atm-btn" id="bankLoanRepayBtn">Splatit</button>
+                            <button type="button" class="retro-btn blue atm-btn" id="bankLoanRepayAllBtn">Splatit vše</button>
+                        </div>
+                    </div>
+
+                    <!-- Žid -->
+                    <div class="atm-card shark">
+                        <h3>🦈 Půjčka: Žid</h3>
+                        <div class="atm-loan-info" id="sharkLoanStatus">
+                            Max. 20 000 Kč • Vrátíš +30 % • Po 7 dnech +2 % denně navíc.
+                        </div>
+                        <div class="atm-row" id="sharkLoanTakeWrap">
+                            <input type="number" class="atm-input" id="sharkLoanAmount" min="1" max="20000" step="1" placeholder="1 – 20000 Kč">
+                            <button type="button" class="retro-btn danger atm-btn" id="sharkLoanTakeBtn">Půjčit (+30 %)</button>
+                        </div>
+                        <div class="atm-row" id="sharkLoanRepayWrap" style="display:none;">
+                            <input type="number" class="atm-input" id="sharkLoanRepayAmount" min="1" step="1" placeholder="Splátka z účtu">
+                            <button type="button" class="retro-btn green atm-btn" id="sharkLoanRepayBtn">Splatit</button>
+                            <button type="button" class="retro-btn blue atm-btn" id="sharkLoanRepayAllBtn">Splatit vše</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dvojité potvrzení resetu -->
+                <div class="atm-reset-box hidden" id="atmResetStep1">
+                    <div><strong>1. potvrzení:</strong> Opravdu chceš skočit pod vlak?</div>
+                    <div class="atm-row">
+                        <button type="button" class="retro-btn danger atm-btn" id="atmResetConfirm1Btn">Ano, pokračovat</button>
+                        <button type="button" class="retro-btn secondary atm-btn" id="atmResetCancel1Btn">Zrušit</button>
+                    </div>
+                </div>
+
+                <div class="atm-reset-box hidden" id="atmResetStep2">
+                    <div><strong>2. potvrzení (nevratné!):</strong> Vše se vrátí na 1 000 AC, 4 000 Kč a 0 Kč dluhu.</div>
+                    <div id="atmResetPassWrap" style="display:none;">
+                        <input type="password" class="atm-input" id="atmResetPassInput" placeholder="Pro potvrzení zadej své heslo" autocomplete="current-password" style="width:100%;">
+                        <div id="atmResetPassError" style="color:#ffd166; font-size:11.5px; margin-top:3px; font-weight:700;"></div>
+                    </div>
+                    <div class="atm-row">
+                        <button type="button" class="retro-btn danger atm-btn" id="atmResetConfirm2Btn">Definitivně skočit pod vlak</button>
+                        <button type="button" class="retro-btn secondary atm-btn" id="atmResetCancel2Btn">Zrušit</button>
+                    </div>
+                </div>
+
+                <div class="atm-footer">
+                    <button type="button" class="retro-btn danger atm-btn" id="atmResetBtn">Skočit pod vlak</button>
+                    <button type="button" class="retro-btn secondary atm-btn" id="closeAtmBtn">Zpět do casina</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Překryv při záporném čistém jmění (tipodalkana.png) -->
+    <div class="atm-neg-overlay" id="atmNegOverlay">
+        <h2 style="margin:0; color:#ff7b7b; font-size:22px;">Jsi v mínusu! (<span id="atmNegValue">0 Kč</span>)</h2>
+        <img src="tipodalkana.png" alt="Jsi v mínusu" id="atmNegImg" onerror="this.style.display='none'; document.getElementById('atmNegFallback').style.display='block';">
+        <div class="atm-neg-fallback" id="atmNegFallback">Obrázek tipodalkana.png se nepodařilo načíst (zkontroluj, že je ve stejné složce jako casino201.html).</div>
+        <button type="button" class="retro-btn" id="atmNegCloseBtn">Pokračovat do bankomatu</button>
+    </div>
+
+    <!-- Dotykové ovládání pro mobil -->
+    <div id="mobile-pad">
+        <button type="button" class="pad-btn pad-up" data-dir="up">▲</button>
+        <button type="button" class="pad-btn pad-left" data-dir="left">◀</button>
+        <button type="button" class="pad-btn pad-down" data-dir="down">▼</button>
+        <button type="button" class="pad-btn pad-right" data-dir="right">▶</button>
+    </div>
+
+    <div class="instructions">
+        <strong>PC:</strong> Pohyb <strong>Šipkami</strong> nebo <strong>WASD</strong>, vstup ke stolu klávesou <strong>E</strong> / <strong>Mezerník</strong>. V ruletě levý klik přidá žeton, pravý klik odebere.<br>
+        <strong>Mobil:</strong> Použij šipky dole a tlačítko <strong>Sednout si</strong>.
+    </div>
+
+<script>
+    // === MENU ===
+    const menuToggle = document.getElementById('menuToggle');
+    const menuClose = document.getElementById('menuClose');
+    const gamesMenu = document.getElementById('gamesMenu');
+    const menuBackdrop = document.getElementById('menuBackdrop');
+
+    function setMenuOpen(isOpen) {
+        gamesMenu.classList.toggle('open', isOpen);
+        menuBackdrop.classList.toggle('open', isOpen);
+        menuToggle.setAttribute('aria-expanded', String(isOpen));
+        gamesMenu.setAttribute('aria-hidden', String(!isOpen));
+    }
+    menuToggle.addEventListener('click', () => {
+        setMenuOpen(!gamesMenu.classList.contains('open'));
+        menuToggle.blur();
+    });
+    menuClose.addEventListener('click', () => setMenuOpen(false));
+    menuBackdrop.addEventListener('click', () => setMenuOpen(false));
+
+    // === UKLÁDÁNÍ UŽIVATELŮ, A COINŮ, BANKOVNÍHO ÚČTU A PŮJČEK (localStorage) ===
+    const USERS_KEY = 'casino201_users_v1';
+    const START_COINS = 1000;
+    const START_BANK = 4000;
+    const BANK_MAX_LOAN = 5000;
+    const SHARK_MAX_LOAN = 20000;
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    const WEEK_MS = 7 * DAY_MS;
+
+    function loadUsers() {
+        try {
+            return JSON.parse(localStorage.getItem(USERS_KEY)) || {};
+        } catch (e) {
+            return {};
+        }
+    }
+    function saveUsers(users) {
+        try {
+            localStorage.setItem(USERS_KEY, JSON.stringify(users));
+        } catch (e) {}
+    }
+
+    let currentUser = null;
+    let aCoins = START_COINS;
+    let bankBalance = START_BANK;
+    let lastInterestTime = Date.now();
+    let bankLoan = null;  // { principal, remaining, createdAt }
+    let sharkLoan = null; // { principal, baseDue, remaining, createdAt, dueDate, penaltyDaysApplied }
+
+    // === DOM PRVKY ===
+    const gameContainer = document.getElementById('game-container');
+    const hudUsername = document.getElementById('hudUsername');
+    const hudCoins = document.getElementById('hudCoins');
+    const hudBank = document.getElementById('hudBank');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const startOverlay = document.getElementById('startOverlay');
+    const authOverlay = document.getElementById('authOverlay');
+    const authTitle = document.getElementById('authTitle');
+    const authUser = document.getElementById('authUser');
+    const authPass = document.getElementById('authPass');
+    const authMsg = document.getElementById('authMsg');
+    const authSubmitBtn = document.getElementById('authSubmitBtn');
+    const sitBtn = document.getElementById('sitBtn');
+
+    // Automaty DOM
+    const slotsOverlay = document.getElementById('slotsOverlay');
+    const slotCoins = document.getElementById('slotCoins');
+    const slotMsg = document.getElementById('slotMsg');
+    const spinBtn = document.getElementById('spinBtn');
+    const slotLever = document.getElementById('slotLever');
+    const reels = [
+        document.getElementById('reel0'),
+        document.getElementById('reel1'),
+        document.getElementById('reel2')
+    ];
+ const slotAllInBtn = document.getElementById('slotAllInBtn');
+ const slotCustomBet = document.getElementById('slotCustomBet');
+ const slotBetLabel = document.getElementById('slotBetLabel');
+
+    // Blackjack DOM
+    const bjOverlay = document.getElementById('bjOverlay');
+    const bjCoins = document.getElementById('bjCoins');
+    const bjDealerVal = document.getElementById('bjDealerVal');
+    const bjDealerCards = document.getElementById('bjDealerCards');
+    const bjPlayerHands = document.getElementById('bjPlayerHands');
+    const bjMsg = document.getElementById('bjMsg');
+    const bjBetControls = document.getElementById('bjBetControls');
+    const bjActionControls = document.getElementById('bjActionControls');
+    const bjDoneControls = document.getElementById('bjDoneControls');
+    const bjBetLabel = document.getElementById('bjBetLabel');
+    const bjDealBtn = document.getElementById('bjDealBtn');
+    const bjHitBtn = document.getElementById('bjHitBtn');
+    const bjStandBtn = document.getElementById('bjStandBtn');
+    const bjDoubleBtn = document.getElementById('bjDoubleBtn');
+    const bjSplitBtn = document.getElementById('bjSplitBtn');
+    const bjNewRoundBtn = document.getElementById('bjNewRoundBtn');
+    const closeBjBtn = document.getElementById('closeBjBtn');
+ const bjAllInBtn = document.getElementById('bjAllInBtn');
+ const bjCustomBet = document.getElementById('bjCustomBet');
+ const bjDeckTop = document.getElementById('bjDeckTop');
+ const bjDeckCount = document.getElementById('bjDeckCount');
+
+
+    // Ruleta DOM
+    const rlOverlay = document.getElementById('rlOverlay');
+    const rlCoins = document.getElementById('rlCoins');
+    const rlCanvas = document.getElementById('rouletteCanvas');
+    const rlCtx = rlCanvas.getContext('2d');
+    const rlHistoryEl = document.getElementById('rlHistory');
+    const rlMsgEl = document.getElementById('rlMsg');
+    const rlNumGrid = document.getElementById('rlNumGrid');
+    const rlTotalBetEl = document.getElementById('rlTotalBet');
+    const rlSpinBtn = document.getElementById('rlSpinBtn');
+    const rlRepeatBtn = document.getElementById('rlRepeatBtn');
+    const rlClearBtn = document.getElementById('rlClearBtn');
+    const closeRlBtn = document.getElementById('closeRlBtn');
+ const rlAllInBtn = document.getElementById('rlAllInBtn');
+ const rlCustomChip = document.getElementById('rlCustomChip');
+
+
+    // Bankomat DOM
+    const atmOverlay = document.getElementById('atmOverlay');
+    const atmCoinsEl = document.getElementById('atmCoins');
+    const atmBankEl = document.getElementById('atmBank');
+    const atmDebtEl = document.getElementById('atmDebt');
+    const atmNetEl = document.getElementById('atmNet');
+    const atmInterestInfo = document.getElementById('atmInterestInfo');
+    const atmMsgEl = document.getElementById('atmMsg');
+    const atmAmountInput = document.getElementById('atmAmount');
+    const atmDepositBtn = document.getElementById('atmDepositBtn');
+    const atmWithdrawBtn = document.getElementById('atmWithdrawBtn');
+    const atmDepositAllBtn = document.getElementById('atmDepositAllBtn');
+    const atmWithdrawAllBtn = document.getElementById('atmWithdrawAllBtn');
+
+    const bankLoanStatus = document.getElementById('bankLoanStatus');
+    const bankLoanTakeWrap = document.getElementById('bankLoanTakeWrap');
+    const bankLoanAmountInput = document.getElementById('bankLoanAmount');
+    const bankLoanTakeBtn = document.getElementById('bankLoanTakeBtn');
+    const bankLoanRepayWrap = document.getElementById('bankLoanRepayWrap');
+    const bankLoanRepayAmountInput = document.getElementById('bankLoanRepayAmount');
+    const bankLoanRepayBtn = document.getElementById('bankLoanRepayBtn');
+    const bankLoanRepayAllBtn = document.getElementById('bankLoanRepayAllBtn');
+
+    const sharkLoanStatus = document.getElementById('sharkLoanStatus');
+    const sharkLoanTakeWrap = document.getElementById('sharkLoanTakeWrap');
+    const sharkLoanAmountInput = document.getElementById('sharkLoanAmount');
+    const sharkLoanTakeBtn = document.getElementById('sharkLoanTakeBtn');
+    const sharkLoanRepayWrap = document.getElementById('sharkLoanRepayWrap');
+    const sharkLoanRepayAmountInput = document.getElementById('sharkLoanRepayAmount');
+    const sharkLoanRepayBtn = document.getElementById('sharkLoanRepayBtn');
+    const sharkLoanRepayAllBtn = document.getElementById('sharkLoanRepayAllBtn');
+
+    const atmResetBtn = document.getElementById('atmResetBtn');
+    const atmResetStep1 = document.getElementById('atmResetStep1');
+    const atmResetConfirm1Btn = document.getElementById('atmResetConfirm1Btn');
+    const atmResetCancel1Btn = document.getElementById('atmResetCancel1Btn');
+    const atmResetStep2 = document.getElementById('atmResetStep2');
+    const atmResetPassWrap = document.getElementById('atmResetPassWrap');
+    const atmResetPassInput = document.getElementById('atmResetPassInput');
+    const atmResetPassError = document.getElementById('atmResetPassError');
+    const atmResetConfirm2Btn = document.getElementById('atmResetConfirm2Btn');
+    const atmResetCancel2Btn = document.getElementById('atmResetCancel2Btn');
+    const closeAtmBtn = document.getElementById('closeAtmBtn');
+
+    const atmNegOverlay = document.getElementById('atmNegOverlay');
+    const atmNegImg = document.getElementById('atmNegImg');
+    const atmNegFallback = document.getElementById('atmNegFallback');
+    const atmNegValue = document.getElementById('atmNegValue');
+    const atmNegCloseBtn = document.getElementById('atmNegCloseBtn');
+
+    // Mapa DOM
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let inGame = false;
+    let activeStation = null;
+    let nearStation = null;
+
+    const player = {
+        x: 400,
+        y: 390,
+        size: 28,
+        speed: 3.4,
+        dir: 'up',
+        step: 0
+    };
+
+    function getTotalDebt() {
+        return (bankLoan ? bankLoan.remaining : 0) + (sharkLoan ? sharkLoan.remaining : 0);
+    }
+
+    function getNetWorth() {
+        return aCoins + bankBalance - getTotalDebt();
+    }
+
+    function applyBankInterest() {
+        const now = Date.now();
+        const elapsed = now - lastInterestTime;
+        if (elapsed >= WEEK_MS) {
+            const weeks = Math.floor(elapsed / WEEK_MS);
+            if (bankBalance > 0) {
+                bankBalance = Math.floor(bankBalance * Math.pow(1.05, weeks));
+            }
+            lastInterestTime += weeks * WEEK_MS;
+            updatePlayerProgress();
+            return weeks;
+        }
+        return 0;
+    }
+
+    function applySharkPenalty() {
+        if (!sharkLoan || sharkLoan.remaining <= 0) return 0;
+        const now = Date.now();
+        if (now <= sharkLoan.dueDate) return 0;
+        const overdueDays = Math.floor((now - sharkLoan.dueDate) / DAY_MS);
+        const applied = sharkLoan.penaltyDaysApplied || 0;
+        const newDays = overdueDays - applied;
+        if (newDays > 0) {
+            for (let i = 0; i < newDays; i++) {
+                sharkLoan.remaining = Math.ceil(sharkLoan.remaining * 1.02);
+            }
+            sharkLoan.penaltyDaysApplied = overdueDays;
+            updatePlayerProgress();
+            return newDays;
+        }
+        return 0;
+    }
+
+    function updateModalLayout() {
+        const anyOpen =
+            startOverlay.classList.contains('active') ||
+            authOverlay.classList.contains('active') ||
+            slotsOverlay.classList.contains('active') ||
+            bjOverlay.classList.contains('active') ||
+            rlOverlay.classList.contains('active') ||
+            atmOverlay.classList.contains('active');
+        gameContainer.classList.toggle('modal-open', anyOpen);
+    }
+
+    function updatePlayerProgress() {
+        if (!currentUser) return;
+        const users = loadUsers();
+        if (users[currentUser]) {
+            users[currentUser].coins = aCoins;
+            users[currentUser].bank = bankBalance;
+            users[currentUser].lastInterestTime = lastInterestTime;
+            users[currentUser].bankLoan = bankLoan;
+            users[currentUser].sharkLoan = sharkLoan;
+            users[currentUser].x = Math.round(player.x);
+            users[currentUser].y = Math.round(player.y);
+            saveUsers(users);
+        }
+    }
+
+    function updateHUD() {
+        const formattedAC = aCoins.toLocaleString('cs-CZ');
+        const formattedBank = bankBalance.toLocaleString('cs-CZ');
+        hudUsername.textContent = currentUser ? currentUser : 'Host (neukládá se)';
+        hudCoins.textContent = formattedAC;
+        hudBank.textContent = formattedBank;
+        slotCoins.textContent = formattedAC;
+        bjCoins.textContent = formattedAC;
+        rlCoins.textContent = formattedAC;
+        logoutBtn.style.display = currentUser ? 'inline-block' : 'none';
+    }
+
+    function changeACoins(delta) {
+        aCoins = Math.max(0, aCoins + delta);
+        updateHUD();
+        updatePlayerProgress();
+    }
+
+    // === PŘIHLÁŠENÍ & REGISTRACE ===
+    let authMode = 'login';
+
+    function openAuth(mode) {
+        authMode = mode;
+        authTitle.textContent = mode === 'login' ? 'Přihlášení' : 'Registrace';
+        authSubmitBtn.textContent = mode === 'login' ? 'Přihlásit se' : 'Vytvořit účet';
+        authMsg.textContent = '';
+        authMsg.className = 'auth-msg';
+        authUser.value = '';
+        authPass.value = '';
+        startOverlay.classList.remove('active');
+        authOverlay.classList.add('active');
+        updateModalLayout();
+        authUser.focus();
+    }
+
+    document.getElementById('openLoginBtn').addEventListener('click', () => openAuth('login'));
+    document.getElementById('openRegisterBtn').addEventListener('click', () => openAuth('register'));
+    document.getElementById('authBackBtn').addEventListener('click', () => {
+        authOverlay.classList.remove('active');
+        startOverlay.classList.add('active');
+        updateModalLayout();
+    });
+
+    document.getElementById('playGuestBtn').addEventListener('click', () => {
+        currentUser = null;
+        aCoins = START_COINS;
+        bankBalance = START_BANK;
+        lastInterestTime = Date.now();
+        bankLoan = null;
+        sharkLoan = null;
+        player.x = 400;
+        player.y = 390;
+        startCasino();
+    });
+
+    function submitAuth() {
+        const name = authUser.value.trim();
+        const pass = authPass.value;
+        if (name.length < 3 || pass.length < 3) {
+            authMsg.textContent = 'Jméno i heslo musí mít alespoň 3 znaky.';
+            return;
+        }
+        const users = loadUsers();
+
+        if (authMode === 'register') {
+            if (users[name]) {
+                authMsg.textContent = 'Toto jméno už existuje!';
+                return;
+            }
+            const now = Date.now();
+            users[name] = {
+                pass,
+                coins: START_COINS,
+                bank: START_BANK,
+                lastInterestTime: now,
+                bankLoan: null,
+                sharkLoan: null,
+                x: 400,
+                y: 390
+            };
+            saveUsers(users);
+            currentUser = name;
+            aCoins = START_COINS;
+            bankBalance = START_BANK;
+            lastInterestTime = now;
+            bankLoan = null;
+            sharkLoan = null;
+            player.x = 400;
+            player.y = 390;
+            authOverlay.classList.remove('active');
+            startCasino();
+        } else {
+            if (!users[name] || users[name].pass !== pass) {
+                authMsg.textContent = 'Špatné jméno nebo heslo!';
+                return;
+            }
+            const u = users[name];
+            currentUser = name;
+            aCoins = typeof u.coins === 'number' ? u.coins : START_COINS;
+            bankBalance = typeof u.bank === 'number' ? u.bank : START_BANK;
+            lastInterestTime = typeof u.lastInterestTime === 'number' ? u.lastInterestTime : Date.now();
+            bankLoan = u.bankLoan && u.bankLoan.remaining > 0 ? u.bankLoan : null;
+            sharkLoan = u.sharkLoan && u.sharkLoan.remaining > 0 ? u.sharkLoan : null;
+            player.x = typeof u.x === 'number' ? u.x : 400;
+            player.y = typeof u.y === 'number' ? u.y : 390;
+            applyBankInterest();
+            applySharkPenalty();
+            authOverlay.classList.remove('active');
+            startCasino();
+        }
+    }
+
+    authSubmitBtn.addEventListener('click', submitAuth);
+    [authUser, authPass].forEach((inp) => {
+        inp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') submitAuth();
+        });
+    });
+
+    logoutBtn.addEventListener('click', () => {
+        if (isSpinning || bjPhase === 'player' || bjPhase === 'dealer' || rlSpinning) {
+            alert('Nejdřív dokonči aktuální hru!');
+            return;
+        }
+        updatePlayerProgress();
+        currentUser = null;
+        inGame = false;
+        activeStation = null;
+        slotsOverlay.classList.remove('active');
+        bjOverlay.classList.remove('active');
+        rlOverlay.classList.remove('active');
+        atmOverlay.classList.remove('active');
+        atmNegOverlay.classList.remove('active');
+        hideAtmResetDialogs();
+        sitBtn.classList.remove('visible');
+        startOverlay.classList.add('active');
+        updateModalLayout();
+        updateHUD();
+    });
+
+    // === STANOVIŠTĚ NA MAPĚ ===
+    const STATIONS = [
+        {
+            id: 'slots',
+            name: 'Automaty',
+            action: 'Sednout si (E)',
+            x: 80, y: 110, w: 170, h: 78,
+            color: '#d9480f', accent: '#ffd166'
+        },
+        {
+            id: 'blackjack',
+            name: 'Blackjack',
+            action: 'Sednout si (E)',
+            x: 315, y: 110, w: 170, h: 90,
+            color: '#1b6e3f', accent: '#7effa6'
+        },
+        {
+            id: 'roulette',
+            name: 'Ruleta',
+            action: 'Sednout si (E)',
+            x: 550, y: 110, w: 170, h: 90,
+            color: '#8f1d2c', accent: '#ffd166'
+        },
+        {
+            id: 'atm',
+            name: 'Bankomat',
+            action: 'Použít ATM (E)',
+            x: 640, y: 310, w: 92, h: 86,
+            color: '#2b4c7e', accent: '#72efdd'
+        }
+    ];
+
+    const keys = { up: false, down: false, left: false, right: false };
+
+    function clearKeys() {
+        keys.up = keys.down = keys.left = keys.right = false;
+    }
+
+    function startCasino() {
+        startOverlay.classList.remove('active');
+        authOverlay.classList.remove('active');
+        slotsOverlay.classList.remove('active');
+        bjOverlay.classList.remove('active');
+        rlOverlay.classList.remove('active');
+        atmOverlay.classList.remove('active');
+        atmNegOverlay.classList.remove('active');
+        inGame = true;
+        updateModalLayout();
+        updateHUD();
+    }
+
+    function openStation(st) {
+        if (!st) return;
+        clearKeys();
+        activeStation = st;
+        sitBtn.classList.remove('visible');
+        updatePlayerProgress();
+
+        if (st.id === 'slots') {
+            slotMsg.textContent = 'Vyber sázku a roztoč válce!';
+            slotMsg.className = 'slot-msg';
+                        reels.forEach((el) => el.classList.remove('win', 'spinning', 'stop-bounce'));
+            slotBetLabel.textContent = slotBet.toLocaleString('cs-CZ');
+            slotsOverlay.classList.add('active');
+            updateHUD();
+            updateModalLayout();
+            return;
+        }
+
+        if (st.id === 'blackjack') {
+            resetBlackjackToBetting();
+            bjOverlay.classList.add('active');
+            updateHUD();
+            updateModalLayout();
+            return;
+        }
+
+        if (st.id === 'roulette') {
+            openRoulette();
+            rlOverlay.classList.add('active');
+            updateHUD();
+            updateModalLayout();
+            return;
+        }
+
+        if (st.id === 'atm') {
+            openAtm();
+            atmOverlay.classList.add('active');
+            updateHUD();
+            updateModalLayout();
+        }
+    }
+
+    sitBtn.addEventListener('click', () => openStation(nearStation));
+
+    // === OVLÁDÁNÍ POHYBU ===
+    window.addEventListener('keydown', (e) => {
+        if (gamesMenu.classList.contains('open')) return;
+        if (!inGame || activeStation) return;
+
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); keys.up = true; }
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') { e.preventDefault(); keys.down = true; }
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') { e.preventDefault(); keys.left = true; }
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); keys.right = true; }
+        if ((e.code === 'KeyE' || e.code === 'Space') && nearStation) {
+            e.preventDefault();
+            openStation(nearStation);
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = false;
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = false;
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    });
+
+    window.addEventListener('blur', clearKeys);
+
+    document.querySelectorAll('.pad-btn').forEach((btn) => {
+        const dir = btn.dataset.dir;
+        btn.addEventListener('pointerdown', (e) => { e.preventDefault(); keys[dir] = true; });
+        btn.addEventListener('pointerup', () => { keys[dir] = false; });
+        btn.addEventListener('pointercancel', () => { keys[dir] = false; });
+        btn.addEventListener('pointerleave', () => { keys[dir] = false; });
+    });
+
+    function hitsStation(x, y) {
+        const r = player.size / 2;
+        for (const st of STATIONS) {
+            if (x + r > st.x && x - r < st.x + st.w && y + r > st.y && y - r < st.y + st.h) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function update() {
+        if (!inGame || activeStation || gamesMenu.classList.contains('open')) return;
+
+        let dx = 0, dy = 0;
+        if (keys.left) dx -= 1;
+        if (keys.right) dx += 1;
+        if (keys.up) dy -= 1;
+        if (keys.down) dy += 1;
+
+        if (dx !== 0 || dy !== 0) {
+            if (dx !== 0 && dy !== 0) { dx *= 0.707; dy *= 0.707; }
+            const nx = Math.max(46, Math.min(canvas.width - 46, player.x + dx * player.speed));
+            const ny = Math.max(82, Math.min(canvas.height - 34, player.y + dy * player.speed));
+
+            if (!hitsStation(nx, player.y)) player.x = nx;
+            if (!hitsStation(player.x, ny)) player.y = ny;
+
+            player.step += 0.22;
+            if (Math.abs(dx) > Math.abs(dy)) player.dir = dx > 0 ? 'right' : 'left';
+            else player.dir = dy > 0 ? 'down' : 'up';
+        }
+
+        nearStation = null;
+        for (const st of STATIONS) {
+            const cx = Math.max(st.x, Math.min(player.x, st.x + st.w));
+            const cy = Math.max(st.y, Math.min(player.y, st.y + st.h));
+            if (Math.hypot(player.x - cx, player.y - cy) < 52) {
+                nearStation = st;
+                break;
+            }
+        }
+
+        if (nearStation) {
+            sitBtn.textContent = `${nearStation.name}: ${nearStation.action}`;
+            sitBtn.classList.add('visible');
+        } else {
+            sitBtn.classList.remove('visible');
+        }
+    }
+
+    // === VYKRESLENÍ MAPY ===
+    function drawMap() {
+        ctx.fillStyle = '#24143e';
+        ctx.fillRect(0, 0, canvas.width, 72);
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(0, 66, canvas.width, 6);
+
+        const tile = 40;
+        for (let y = 72; y < canvas.height; y += tile) {
+            for (let x = 0; x < canvas.width; x += tile) {
+                const dark = ((x / tile) + (y / tile)) % 2 === 0;
+                ctx.fillStyle = dark ? '#1a102e' : '#22163b';
+                ctx.fillRect(x, y, tile, tile);
+            }
+        }
+
+        ctx.fillStyle = '#5c1424';
+        ctx.fillRect(100, 235, 600, 175);
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(106, 241, 588, 163);
+
+        ctx.fillStyle = '#ffd166';
+        ctx.font = 'bold 28px Courier New, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('★ CASINO 201 ★', canvas.width / 2, 42);
+
+        for (const st of STATIONS) {
+            const isNear = nearStation && nearStation.id === st.id;
+
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            ctx.fillRect(st.x + 6, st.y + 8, st.w, st.h);
+
+            ctx.fillStyle = st.color;
+            ctx.fillRect(st.x, st.y, st.w, st.h);
+
+            ctx.strokeStyle = isNear ? '#ffffff' : st.accent;
+            ctx.lineWidth = isNear ? 5 : 3;
+            ctx.strokeRect(st.x, st.y, st.w, st.h);
+
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 17px Courier New, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(st.name.toUpperCase(), st.x + st.w / 2, st.y + st.h / 2 + 5);
+        }
+    }
+
+    function drawPlayer() {
+        const px = Math.round(player.x);
+        const py = Math.round(player.y);
+        const bob = (keys.up || keys.down || keys.left || keys.right) ? Math.sin(player.step) * 3 : 0;
+
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.fillRect(px - 12, py + 10, 24, 8);
+
+        ctx.fillStyle = '#2d9cdb';
+        ctx.fillRect(px - 10, py - 8 + bob, 20, 20);
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(px - 10, py - 8 + bob, 20, 20);
+
+        ctx.fillStyle = '#f2c9a0';
+        ctx.fillRect(px - 9, py - 24 + bob, 18, 16);
+        ctx.strokeRect(px - 9, py - 24 + bob, 18, 16);
+
+        if (player.dir !== 'up') {
+            const ox = player.dir === 'left' ? -3 : (player.dir === 'right' ? 3 : 0);
+            ctx.fillStyle = '#111';
+            ctx.fillRect(px - 5 + ox, py - 18 + bob, 3, 3);
+            ctx.fillRect(px + 2 + ox, py - 18 + bob, 3, 3);
+        }
+    }
+
+    // === AUTOMATY (SLOT MACHINE) ===
+    const SLOT_SYMBOLS = [
+        { char: '🍒', mult: 3,  weight: 30, cls: '' },
+        { char: '🍋', mult: 5,  weight: 24, cls: '' },
+        { char: '🍉', mult: 8,  weight: 18, cls: '' },
+        { char: '🔔', mult: 12, weight: 13, cls: '' },
+        { char: 'BAR', mult: 20, weight: 9, cls: 'sym-bar' },
+        { char: '7',  mult: 50, weight: 6,  cls: 'sym-seven' }
+    ];
+
+    function pickSymbol() {
+        const total = SLOT_SYMBOLS.reduce((s, x) => s + x.weight, 0);
+        let r = Math.random() * total;
+        for (const sym of SLOT_SYMBOLS) {
+            r -= sym.weight;
+            if (r <= 0) return sym;
+        }
+        return SLOT_SYMBOLS[0];
+    }
+
+    let slotBet = 10;
+    let isSpinning = false;
+    let reelCurrentSyms = [SLOT_SYMBOLS[5], SLOT_SYMBOLS[5], SLOT_SYMBOLS[5]];
+
+    function makeReelSymEl(sym, h) {
+        const d = document.createElement('div');
+        d.className = 'reel-sym' + (sym.cls ? ' ' + sym.cls : '');
+        d.style.height = h + 'px';
+        d.textContent = sym.char;
+        return d;
+    }
+
+    function setReelSingle(idx, sym) {
+        const h = reels[idx].clientHeight || 72;
+        const strip = reels[idx].querySelector('.reel-strip');
+        strip.innerHTML = '';
+        strip.appendChild(makeReelSymEl(sym, h));
+        strip.style.transform = 'translate3d(0,0,0)';
+        strip.style.filter = 'none';
+        reelCurrentSyms[idx] = sym;
+    }
+
+    function setSlotControlsDisabled(disabled) {
+        document.querySelectorAll('.bet-btn').forEach((b) => { b.disabled = disabled; });
+        slotAllInBtn.disabled = disabled;
+        slotCustomBet.disabled = disabled;
+        spinBtn.disabled = disabled;
+    }
+
+    document.querySelectorAll('.bet-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            if (isSpinning) return;
+            slotBet = Number(btn.dataset.bet);
+            slotCustomBet.value = '';
+            slotAllInBtn.classList.remove('active');
+            document.querySelectorAll('.bet-btn').forEach((b) => b.classList.toggle('active', b === btn));
+            slotBetLabel.textContent = slotBet.toLocaleString('cs-CZ');
+        });
+    });
+
+    slotAllInBtn.addEventListener('click', () => {
+        if (isSpinning) return;
+        if (aCoins <= 0) {
+            slotMsg.textContent = 'Nemáš žádné A coiny!';
+            slotMsg.className = 'slot-msg lose';
+            return;
+        }
+        slotBet = aCoins;
+        slotCustomBet.value = '';
+        document.querySelectorAll('.bet-btn').forEach((b) => b.classList.remove('active'));
+        slotAllInBtn.classList.add('active');
+        slotBetLabel.textContent = slotBet.toLocaleString('cs-CZ');
+        slotMsg.textContent = `VSADIT VŠE: ${slotBet.toLocaleString('cs-CZ')} A coin!`;
+        slotMsg.className = 'slot-msg';
+    });
+
+    slotCustomBet.addEventListener('input', () => {
+        const v = parsePositiveInt(slotCustomBet.value);
+        slotAllInBtn.classList.remove('active');
+        document.querySelectorAll('.bet-btn').forEach((b) => b.classList.remove('active'));
+        if (v > 0) {
+            slotBet = v;
+            slotBetLabel.textContent = slotBet.toLocaleString('cs-CZ');
+        }
+    });
+
+    slotCustomBet.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') spinSlots();
+    });
+
+    function spinSlots() {
+        if (isSpinning) return;
+        if (slotCustomBet.value.trim() !== '') {
+            const v = parsePositiveInt(slotCustomBet.value);
+            if (!v) {
+                slotMsg.textContent = 'Zadej kladnou celou částku!';
+                slotMsg.className = 'slot-msg lose';
+                return;
+            }
+            slotBet = v;
+            slotBetLabel.textContent = slotBet.toLocaleString('cs-CZ');
+        }
+        if (slotBet <= 0 || aCoins < slotBet) {
+            slotMsg.textContent = 'Nemáš dost A coinů na tuto sázku!';
+            slotMsg.className = 'slot-msg lose';
+            return;
+        }
+
+        isSpinning = true;
+        slotAllInBtn.classList.remove('active');
+        setSlotControlsDisabled(true);
+        const wager = slotBet;
+        changeACoins(-wager);
+        slotMsg.textContent = 'Točím válce…';
+        slotMsg.className = 'slot-msg';
+
+        slotLever.classList.add('pulled');
+        setTimeout(() => slotLever.classList.remove('pulled'), 260);
+
+        const results = [pickSymbol(), pickSymbol(), pickSymbol()];
+        const isSuspense = results[0].char === results[1].char;
+        const counts = [24, 34, isSuspense ? 56 : 44];
+        const durations = [1000, 1550, isSuspense ? 2550 : 2100];
+        let stopped = 0;
+
+        reels.forEach((reelEl, idx) => {
+            reelEl.classList.remove('win', 'stop-bounce');
+            const strip = reelEl.querySelector('.reel-strip');
+            const h = reelEl.clientHeight || 72;
+            strip.innerHTML = '';
+            strip.appendChild(makeReelSymEl(reelCurrentSyms[idx], h));
+            for (let i = 0; i < counts[idx]; i++) {
+                strip.appendChild(makeReelSymEl(pickSymbol(), h));
+            }
+            strip.appendChild(makeReelSymEl(results[idx], h));
+
+            const totalTravel = (counts[idx] + 1) * h;
+            const dur = durations[idx];
+            const start = performance.now();
+
+            function tick(now) {
+                const t = Math.min((now - start) / dur, 1);
+                const eased = 1 - Math.pow(1 - t, 3);
+                const y = -totalTravel * eased;
+                const blur = t < 0.85 ? ((1 - t) * 2.1).toFixed(1) : 0;
+                strip.style.transform = `translate3d(0, ${y}px, 0)`;
+                strip.style.filter = blur > 0 ? `blur(${blur}px)` : 'none';
+
+                if (t < 1) {
+                    requestAnimationFrame(tick);
+                } else {
+                    setReelSingle(idx, results[idx]);
+                    void reelEl.offsetWidth;
+                    reelEl.classList.add('stop-bounce');
+                    stopped++;
+                    if (stopped === 3) {
+                        isSpinning = false;
+                        setSlotControlsDisabled(false);
+                        if (results[0].char === results[1].char && results[1].char === results[2].char) {
+                            const win = wager * results[0].mult;
+                            changeACoins(win);
+                            reels.forEach((el) => el.classList.add('win'));
+                            slotMsg.textContent = results[0].char === '7'
+                                ? `JACKPOT 777! +${win.toLocaleString('cs-CZ')} A coin!`
+                                : `VÝHRA! +${win.toLocaleString('cs-CZ')} A coin!`;
+                            slotMsg.className = 'slot-msg win';
+                        } else {
+                            slotMsg.textContent = `Nic nepadlo (−${wager.toLocaleString('cs-CZ')} A coin).`;
+                            slotMsg.className = 'slot-msg lose';
+                        }
+                    }
+                }
+            }
+            requestAnimationFrame(tick);
+        });
+    }
+
+    spinBtn.addEventListener('click', spinSlots);
+    slotLever.addEventListener('click', spinSlots);
+    document.getElementById('closeSlotsBtn').addEventListener('click', () => {
+        if (isSpinning) return;
+        slotsOverlay.classList.remove('active');
+        activeStation = null;
+        updateModalLayout();
+    });
+
+    // === BLACKJACK ===
+    const BJ_RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+    const BJ_SUITS = [
+        { sym: '♠', red: false },
+        { sym: '♣', red: false },
+        { sym: '♥', red: true },
+        { sym: '♦', red: true }
+    ];
+
+    let bjDeck = [];
+    let bjBet = 25;
+    let bjPhase = 'betting';
+    let dealerCards = [];
+    let dealerHidden = true;
+    let playerHands = [];
+    let activeHandIndex = 0;
+    let bjTimer = null;
+ let bjDeckDrawTimer = null;
+
+ function formatCardsCount(n) {
+     if (n === 1) return '1 karta';
+     if (n >= 2 && n <= 4) return `${n} karty`;
+     return `${n} karet`;
+ }
+
+ function updateBjDeckVisual(animate = false) {
+     bjDeckCount.textContent = formatCardsCount(bjDeck.length);
+     const layers = bjDeck.length === 0 ? 0 : Math.max(1, Math.round(Math.min(1, bjDeck.length / 208) * 6));
+     const shadows = [];
+     for (let i = 1; i <= layers; i++) {
+         shadows.push(`${i * 1.5}px ${i * 1.5}px 0 ${i % 2 === 1 ? '#e2e2d8' : '#b8b8aa'}`);
+     }
+     shadows.push(`${layers * 1.5 + 3}px ${layers * 1.5 + 4}px 0 rgba(0,0,0,0.45)`);
+     bjDeckTop.style.boxShadow = shadows.join(', ');
+     if (animate) {
+         bjDeckTop.classList.add('drawing');
+         clearTimeout(bjDeckDrawTimer);
+         bjDeckDrawTimer = setTimeout(() => bjDeckTop.classList.remove('drawing'), 140);
+     }
+ }
+
+
+    function createBjDeck() {
+        const deck = [];
+        for (let d = 0; d < 4; d++) {
+            for (const suit of BJ_SUITS) {
+                for (const rank of BJ_RANKS) {
+                    deck.push({ rank, suit: suit.sym, red: suit.red });
+                }
+            }
+        }
+        for (let i = deck.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [deck[i], deck[j]] = [deck[j], deck[i]];
+        }
+        return deck;
+    }
+
+function drawBjCard() {
+     if (bjDeck.length < 15) bjDeck = createBjDeck();
+     const card = bjDeck.pop();
+     updateBjDeckVisual(true);
+     return card;
+ }
+
+    function cardNumericValue(card) {
+        if (card.rank === 'A') return 11;
+        if (card.rank === 'J' || card.rank === 'Q' || card.rank === 'K') return 10;
+        return Number(card.rank);
+    }
+
+    function calcHandValue(cards) {
+        let total = 0;
+        let aces = 0;
+        for (const c of cards) {
+            total += cardNumericValue(c);
+            if (c.rank === 'A') aces++;
+        }
+        while (total > 21 && aces > 0) {
+            total -= 10;
+            aces--;
+        }
+        return total;
+    }
+
+    function createCardElement(card, faceDown = false) {
+        const el = document.createElement('div');
+        if (faceDown) {
+            el.className = 'bj-card back';
+            return el;
+        }
+        el.className = 'bj-card' + (card.red ? ' red' : '');
+
+        const top = document.createElement('span');
+        top.className = 'c-corner-top';
+        top.textContent = card.rank;
+
+        const center = document.createElement('span');
+        center.className = 'c-center';
+        center.textContent = card.suit;
+
+        const bot = document.createElement('span');
+        bot.className = 'c-corner-bot';
+        bot.textContent = card.rank;
+
+        el.append(top, center, bot);
+        return el;
+    }
+
+    function setBjMsg(text, type = '') {
+        bjMsg.textContent = text;
+        bjMsg.className = 'bj-msg' + (type ? ' ' + type : '');
+    }
+
+    function renderBlackjack() {
+        bjDealerCards.innerHTML = '';
+        if (dealerCards.length === 0) {
+            bjDealerVal.textContent = '–';
+        } else if (dealerHidden && dealerCards.length >= 2) {
+            bjDealerCards.appendChild(createCardElement(dealerCards[0], false));
+            bjDealerCards.appendChild(createCardElement(dealerCards[1], true));
+            bjDealerVal.textContent = `${calcHandValue([dealerCards[0]])} + ?`;
+        } else {
+            dealerCards.forEach((c) => bjDealerCards.appendChild(createCardElement(c, false)));
+            bjDealerVal.textContent = String(calcHandValue(dealerCards));
+        }
+
+        bjPlayerHands.innerHTML = '';
+        if (playerHands.length === 0) {
+            const emptyHint = document.createElement('div');
+            emptyHint.style.cssText = 'color:#c8ebd5; font-size:13px; align-self:center; padding:12px;';
+            emptyHint.textContent = 'Zvol sázku dole a klikni na Rozdat.';
+            bjPlayerHands.appendChild(emptyHint);
+        } else {
+            playerHands.forEach((hand, idx) => {
+                const wrap = document.createElement('div');
+                wrap.className = 'bj-hand' + (bjPhase === 'player' && idx === activeHandIndex ? ' active-hand' : '');
+
+                const header = document.createElement('div');
+                header.className = 'bj-zone-header';
+                const label = document.createElement('span');
+                label.textContent = playerHands.length > 1
+                    ? `Ruka ${idx + 1} (${hand.bet})`
+                    : `Tvoje karty (${hand.bet})`;
+                const badge = document.createElement('span');
+                badge.className = 'bj-val-badge';
+                badge.textContent = String(calcHandValue(hand.cards));
+                header.append(label, badge);
+
+                const cardsDiv = document.createElement('div');
+                cardsDiv.className = 'bj-cards';
+                hand.cards.forEach((c) => cardsDiv.appendChild(createCardElement(c, false)));
+
+                wrap.append(header, cardsDiv);
+
+                if (hand.result) {
+                    const res = document.createElement('div');
+                    res.className = 'bj-hand-result ' + hand.resultClass;
+                    res.textContent = hand.result;
+                    wrap.appendChild(res);
+                }
+
+                bjPlayerHands.appendChild(wrap);
+            });
+        }
+
+        bjBetControls.classList.toggle('hidden', bjPhase !== 'betting');
+        bjActionControls.classList.toggle('hidden', bjPhase !== 'player');
+        bjDoneControls.classList.toggle('hidden', bjPhase !== 'done');
+
+        if (bjPhase === 'player' && playerHands[activeHandIndex]) {
+            const h = playerHands[activeHandIndex];
+            const canDouble = h.cards.length === 2 && !h.doubled && aCoins >= h.bet;
+            const canSplit =
+                playerHands.length === 1 &&
+                h.cards.length === 2 &&
+                cardNumericValue(h.cards[0]) === cardNumericValue(h.cards[1]) &&
+                aCoins >= h.bet;
+
+            bjDoubleBtn.disabled = !canDouble;
+            bjSplitBtn.disabled = !canSplit;
+        }
+             updateBjDeckVisual(false);
+    }
+
+    function resetBlackjackToBetting() {
+        clearTimeout(bjTimer);
+        bjTimer = null;
+             if (bjDeck.length === 0) bjDeck = createBjDeck();
+        bjPhase = 'betting';
+        dealerCards = [];
+        dealerHidden = true;
+        playerHands = [];
+        activeHandIndex = 0;
+        bjBetLabel.textContent = bjBet.toLocaleString('cs-CZ');
+        setBjMsg('Vyber sázku a klikni na Rozdat!');
+        renderBlackjack();
+    }
+
+     document.querySelectorAll('.bj-bet-btn').forEach((btn) => {
+     btn.addEventListener('click', () => {
+         if (bjPhase !== 'betting') return;
+         bjBet = Number(btn.dataset.bet);
+         bjCustomBet.value = '';
+         bjAllInBtn.classList.remove('active');
+         bjBetLabel.textContent = bjBet.toLocaleString('cs-CZ');
+         document.querySelectorAll('.bj-bet-btn').forEach((b) => b.classList.toggle('active', b === btn));
+     });
+ });
+
+ bjAllInBtn.addEventListener('click', () => {
+     if (bjPhase !== 'betting') return;
+     if (aCoins <= 0) {
+         setBjMsg('Nemáš žádné A coiny!', 'lose');
+         return;
+     }
+     bjBet = aCoins;
+     bjCustomBet.value = '';
+     document.querySelectorAll('.bj-bet-btn').forEach((b) => b.classList.remove('active'));
+     bjAllInBtn.classList.add('active');
+     bjBetLabel.textContent = bjBet.toLocaleString('cs-CZ');
+     setBjMsg(`VSADIT VŠE: ${bjBet.toLocaleString('cs-CZ')} AC. Klikni na Rozdat!`);
+ });
+
+ bjCustomBet.addEventListener('input', () => {
+     const v = parsePositiveInt(bjCustomBet.value);
+     bjAllInBtn.classList.remove('active');
+     document.querySelectorAll('.bj-bet-btn').forEach((b) => b.classList.remove('active'));
+     if (v > 0) {
+         bjBet = v;
+         bjBetLabel.textContent = bjBet.toLocaleString('cs-CZ');
+     }
+ });
+
+ bjCustomBet.addEventListener('keydown', (e) => {
+     if (e.key === 'Enter') dealBlackjack();
+ });
+
+    function dealBlackjack() {
+             if (bjPhase !== 'betting') return;
+     if (aCoins < bjBet) {
+         setBjMsg('Nemáš dost A coinů na tuto sázku!', 'lose');
+         return;
+     }
+
+        clearTimeout(bjTimer);
+        if (bjDeck.length < 20) bjDeck = createBjDeck();
+
+        changeACoins(-bjBet);
+        dealerCards = [drawBjCard(), drawBjCard()];
+        dealerHidden = true;
+        playerHands = [{
+            cards: [drawBjCard(), drawBjCard()],
+            bet: bjBet,
+            doubled: false,
+            isSplit: false,
+            result: null,
+            resultClass: ''
+        }];
+        activeHandIndex = 0;
+        bjPhase = 'player';
+
+        if (calcHandValue(playerHands[0].cards) === 21) {
+            dealerHidden = false;
+            finishBlackjackRound();
+            return;
+        }
+
+        setBjMsg('Vyber akci: Hit, Stand, Double Down nebo Split.');
+        renderBlackjack();
+    }
+
+    function advanceBjHand() {
+        activeHandIndex++;
+        while (activeHandIndex < playerHands.length) {
+            if (calcHandValue(playerHands[activeHandIndex].cards) === 21) {
+                activeHandIndex++;
+            } else {
+                setBjMsg(`Hraješ ruku ${activeHandIndex + 1} (po splitu).`);
+                renderBlackjack();
+                return;
+            }
+        }
+        startDealerTurn();
+    }
+
+    function bjHit() {
+        if (bjPhase !== 'player') return;
+        const hand = playerHands[activeHandIndex];
+        hand.cards.push(drawBjCard());
+        const val = calcHandValue(hand.cards);
+
+        if (val > 21) {
+            hand.result = `Přes 21 (−${hand.bet})`;
+            hand.resultClass = 'lose';
+            advanceBjHand();
+        } else if (val === 21) {
+            advanceBjHand();
+        } else {
+            renderBlackjack();
+        }
+    }
+
+    function bjStand() {
+        if (bjPhase !== 'player') return;
+        advanceBjHand();
+    }
+
+    function bjDoubleDown() {
+        if (bjPhase !== 'player') return;
+        const hand = playerHands[activeHandIndex];
+        if (hand.cards.length !== 2 || hand.doubled || aCoins < hand.bet) return;
+
+        changeACoins(-hand.bet);
+        hand.bet *= 2;
+        hand.doubled = true;
+        hand.cards.push(drawBjCard());
+
+        if (calcHandValue(hand.cards) > 21) {
+            hand.result = `Přes 21 (−${hand.bet})`;
+            hand.resultClass = 'lose';
+        }
+        advanceBjHand();
+    }
+
+    function bjSplit() {
+        if (bjPhase !== 'player' || playerHands.length !== 1) return;
+        const hand = playerHands[0];
+        if (
+            hand.cards.length !== 2 ||
+            cardNumericValue(hand.cards[0]) !== cardNumericValue(hand.cards[1]) ||
+            aCoins < hand.bet
+        ) {
+            return;
+        }
+
+        changeACoins(-hand.bet);
+        const c0 = hand.cards[0];
+        const c1 = hand.cards[1];
+        const bet = hand.bet;
+
+        playerHands = [
+            { cards: [c0, drawBjCard()], bet, doubled: false, isSplit: true, result: null, resultClass: '' },
+            { cards: [c1, drawBjCard()], bet, doubled: false, isSplit: true, result: null, resultClass: '' }
+        ];
+        activeHandIndex = 0;
+
+        if (calcHandValue(playerHands[0].cards) === 21) {
+            advanceBjHand();
+            return;
+        }
+        setBjMsg('Split! Hraješ ruku 1.');
+        renderBlackjack();
+    }
+
+    function startDealerTurn() {
+        bjPhase = 'dealer';
+        dealerHidden = false;
+        renderBlackjack();
+
+        const allBusted = playerHands.every((h) => calcHandValue(h.cards) > 21);
+        if (allBusted) {
+            finishBlackjackRound();
+            return;
+        }
+
+        setBjMsg('Krupiér otáčí kartu a bere další do 17…');
+        dealerDrawStep();
+    }
+
+    function dealerDrawStep() {
+        if (calcHandValue(dealerCards) < 17) {
+            bjTimer = setTimeout(() => {
+                dealerCards.push(drawBjCard());
+                renderBlackjack();
+                dealerDrawStep();
+            }, 500);
+        } else {
+            finishBlackjackRound();
+        }
+    }
+
+    function finishBlackjackRound() {
+        clearTimeout(bjTimer);
+        bjTimer = null;
+        bjPhase = 'done';
+        dealerHidden = false;
+
+        const dVal = calcHandValue(dealerCards);
+        const dealerNatBJ = dealerCards.length === 2 && dVal === 21;
+
+        let totalPayout = 0;
+        let totalWagered = 0;
+
+        for (const hand of playerHands) {
+            totalWagered += hand.bet;
+            const pVal = calcHandValue(hand.cards);
+            const playerNatBJ = !hand.isSplit && hand.cards.length === 2 && pVal === 21;
+
+            if (pVal > 21) {
+                hand.result = `Přes 21 (−${hand.bet})`;
+                hand.resultClass = 'lose';
+            } else if (playerNatBJ) {
+                if (dealerNatBJ) {
+                    totalPayout += hand.bet;
+                    hand.result = 'Remíza (oba Blackjack)';
+                    hand.resultClass = 'push';
+                } else {
+                    const pay = Math.floor(hand.bet * 2.5);
+                    totalPayout += pay;
+                    hand.result = `BLACKJACK! +${pay - hand.bet}`;
+                    hand.resultClass = 'win';
+                }
+            } else if (dVal > 21) {
+                totalPayout += hand.bet * 2;
+                hand.result = `Výhra! +${hand.bet}`;
+                hand.resultClass = 'win';
+            } else if (pVal > dVal) {
+                totalPayout += hand.bet * 2;
+                hand.result = `Výhra! +${hand.bet}`;
+                hand.resultClass = 'win';
+            } else if (pVal === dVal) {
+                totalPayout += hand.bet;
+                hand.result = 'Remíza';
+                hand.resultClass = 'push';
+            } else {
+                hand.result = `Prohra (−${hand.bet})`;
+                hand.resultClass = 'lose';
+            }
+        }
+
+        if (totalPayout > 0) {
+            changeACoins(totalPayout);
+        } else {
+            updateHUD();
+        }
+
+        const net = totalPayout - totalWagered;
+        const bustNote = dVal > 21 ? ' (krupiér přes 21)' : '';
+        if (net > 0) {
+            setBjMsg(`Vyhrál jsi +${net} A coin!${bustNote}`, 'win');
+        } else if (net === 0) {
+            setBjMsg('Remíza! Sázka se vrací.', 'push');
+        } else {
+            setBjMsg(`Prohra ${net} A coin.`, 'lose');
+        }
+
+        renderBlackjack();
+    }
+
+    bjDealBtn.addEventListener('click', dealBlackjack);
+    bjHitBtn.addEventListener('click', bjHit);
+    bjStandBtn.addEventListener('click', bjStand);
+    bjDoubleBtn.addEventListener('click', bjDoubleDown);
+    bjSplitBtn.addEventListener('click', bjSplit);
+    bjNewRoundBtn.addEventListener('click', resetBlackjackToBetting);
+    closeBjBtn.addEventListener('click', () => {
+        if (bjPhase === 'player' || bjPhase === 'dealer') {
+            setBjMsg('Nejdřív dohraj aktuální kolo!', 'lose');
+            return;
+        }
+        clearTimeout(bjTimer);
+        clearTimeout(bjDeckDrawTimer);
+        bjOverlay.classList.remove('active');
+        activeStation = null;
+        updateModalLayout();
+    });
+
+    // === RULETA (EVROPSKÁ 0–36) ===
+    const RL_WHEEL = [
+        0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10,
+        5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26
+    ];
+    const RL_RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+    const RL_ARC = (Math.PI * 2) / RL_WHEEL.length;
+
+    let rlChip = 25;
+    let rlBets = {};
+    let rlLastBets = {};
+    let rlHistory = [];
+    let rlLastWinNum = null;
+    let rlSpinning = false;
+    let rlWheelAngle = -Math.PI / 2 - RL_ARC / 2;
+
+    function rlColorOf(num) {
+        if (num === 0) return 'green';
+        return RL_RED.has(num) ? 'red' : 'black';
+    }
+
+    function rlColorLabel(num) {
+        if (num === 0) return 'zelená';
+        return RL_RED.has(num) ? 'červená' : 'černá';
+    }
+
+    function setRlMsg(text, type = '') {
+        rlMsgEl.textContent = text;
+        rlMsgEl.className = 'rl-msg' + (type ? ' ' + type : '');
+    }
+
+    function getRlTotalBet(betsObj = rlBets) {
+        return Object.values(betsObj).reduce((s, v) => s + v, 0);
+    }
+
+    function buildRouletteBoard() {
+        rlNumGrid.innerHTML = '';
+        for (let n = 1; n <= 36; n++) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'rl-spot ' + rlColorOf(n);
+            btn.dataset.bet = `n:${n}`;
+            btn.textContent = String(n);
+            rlNumGrid.appendChild(btn);
+        }
+
+        rlOverlay.querySelectorAll('.rl-spot').forEach((spot) => {
+            spot.addEventListener('click', () => placeRlBet(spot.dataset.bet));
+            spot.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                removeRlBet(spot.dataset.bet);
+            });
+        });
+    }
+
+    function drawRouletteWheel(wheelAngle, ballAngle = null, ballRadius = 75) {
+        const w = rlCanvas.width;
+        const h = rlCanvas.height;
+        const cx = w / 2;
+        const cy = h / 2;
+
+        rlCtx.clearRect(0, 0, w, h);
+
+        rlCtx.beginPath();
+        rlCtx.arc(cx, cy, 124, 0, Math.PI * 2);
+        rlCtx.fillStyle = '#4a2c16';
+        rlCtx.fill();
+        rlCtx.lineWidth = 4;
+        rlCtx.strokeStyle = '#ffd166';
+        rlCtx.stroke();
+
+        for (let i = 0; i < RL_WHEEL.length; i++) {
+            const num = RL_WHEEL[i];
+            const start = wheelAngle + i * RL_ARC;
+            const end = start + RL_ARC;
+            const col = rlColorOf(num);
+
+            rlCtx.beginPath();
+            rlCtx.moveTo(cx, cy);
+            rlCtx.arc(cx, cy, 114, start, end);
+            rlCtx.closePath();
+            rlCtx.fillStyle = col === 'green' ? '#15803d' : (col === 'red' ? '#b91c1c' : '#18181b');
+            rlCtx.fill();
+            rlCtx.lineWidth = 1.5;
+            rlCtx.strokeStyle = '#d4af37';
+            rlCtx.stroke();
+
+            rlCtx.save();
+            rlCtx.translate(cx, cy);
+            rlCtx.rotate(start + RL_ARC / 2);
+            rlCtx.fillStyle = '#ffffff';
+            rlCtx.font = 'bold 11px Courier New, monospace';
+            rlCtx.textAlign = 'center';
+            rlCtx.textBaseline = 'middle';
+            rlCtx.fillText(String(num), 97, 0);
+            rlCtx.restore();
+        }
+
+        rlCtx.beginPath();
+        rlCtx.arc(cx, cy, 64, 0, Math.PI * 2);
+        rlCtx.fillStyle = '#2c1b0e';
+        rlCtx.fill();
+        rlCtx.lineWidth = 4;
+        rlCtx.strokeStyle = '#ffd166';
+        rlCtx.stroke();
+
+        rlCtx.save();
+        rlCtx.translate(cx, cy);
+        rlCtx.rotate(wheelAngle);
+        rlCtx.strokeStyle = '#ffd166';
+        rlCtx.lineWidth = 5;
+        rlCtx.beginPath();
+        rlCtx.moveTo(-44, 0); rlCtx.lineTo(44, 0);
+        rlCtx.moveTo(0, -44); rlCtx.lineTo(0, 44);
+        rlCtx.stroke();
+        rlCtx.beginPath();
+        rlCtx.arc(0, 0, 16, 0, Math.PI * 2);
+        rlCtx.fillStyle = '#d4af37';
+        rlCtx.fill();
+        rlCtx.lineWidth = 2;
+        rlCtx.strokeStyle = '#2c1b0e';
+        rlCtx.stroke();
+        rlCtx.restore();
+
+        if (ballAngle !== null) {
+            const bx = cx + Math.cos(ballAngle) * ballRadius;
+            const by = cy + Math.sin(ballAngle) * ballRadius;
+            rlCtx.beginPath();
+            rlCtx.arc(bx, by, 7, 0, Math.PI * 2);
+            rlCtx.fillStyle = '#f8fafc';
+            rlCtx.fill();
+            rlCtx.lineWidth = 1.5;
+            rlCtx.strokeStyle = '#334155';
+            rlCtx.stroke();
+        }
+
+        rlCtx.beginPath();
+        rlCtx.moveTo(cx - 9, 2);
+        rlCtx.lineTo(cx + 9, 2);
+        rlCtx.lineTo(cx, 19);
+        rlCtx.closePath();
+        rlCtx.fillStyle = '#ffd166';
+        rlCtx.fill();
+        rlCtx.lineWidth = 1.5;
+        rlCtx.strokeStyle = '#000';
+        rlCtx.stroke();
+    }
+
+    function updateRouletteUI() {
+        const total = getRlTotalBet();
+        rlTotalBetEl.textContent = total.toLocaleString('cs-CZ');
+
+        rlOverlay.querySelectorAll('.rl-spot').forEach((spot) => {
+            const key = spot.dataset.bet;
+            const amount = rlBets[key] || 0;
+            spot.classList.toggle('has-bet', amount > 0);
+            spot.classList.toggle('rl-win-hit', rlLastWinNum !== null && key === `n:${rlLastWinNum}`);
+
+            let badge = spot.querySelector('.rl-chip-badge');
+            if (amount > 0) {
+                if (!badge) {
+                    badge = document.createElement('span');
+                    badge.className = 'rl-chip-badge';
+                    spot.appendChild(badge);
+                }
+                badge.textContent = String(amount);
+            } else if (badge) {
+                badge.remove();
+            }
+        });
+
+        rlHistoryEl.innerHTML = '';
+        rlHistory.forEach((n) => {
+            const dot = document.createElement('span');
+            dot.className = 'rl-dot ' + rlColorOf(n);
+            dot.textContent = String(n);
+            rlHistoryEl.appendChild(dot);
+        });
+
+        rlSpinBtn.disabled = rlSpinning;
+        rlClearBtn.disabled = rlSpinning;
+        rlRepeatBtn.disabled = rlSpinning || Object.keys(rlLastBets).length === 0;
+         rlAllInBtn.disabled = rlSpinning;
+     rlCustomChip.disabled = rlSpinning;
+     document.querySelectorAll('.rl-chip-btn').forEach((b) => { b.disabled = rlSpinning; });
+    }
+
+    function placeRlBet(key) {
+        if (rlSpinning) return;
+             if (rlCustomChip.value.trim() !== '') {
+         const v = parsePositiveInt(rlCustomChip.value);
+         if (!v) {
+             setRlMsg('Zadej kladnou celou hodnotu žetonu!', 'lose');
+             return;
+         }
+         rlChip = v;
+     }
+        if (getRlTotalBet() + rlChip > aCoins) {
+            setRlMsg('Nemáš dost A coinů na další žeton!', 'lose');
+            return;
+        }
+        rlLastWinNum = null;
+        rlBets[key] = (rlBets[key] || 0) + rlChip;
+         rlAllInBtn.classList.remove('active');
+        setRlMsg(`Přidáno ${rlChip} A coin. Klikni Roztočit nebo přidej další sázky.`);
+        updateRouletteUI();
+    }
+
+    function removeRlBet(key) {
+        if (rlSpinning || !rlBets[key]) return;
+        rlBets[key] -= rlChip;
+        if (rlBets[key] <= 0) delete rlBets[key];
+        setRlMsg('Sázka odebrána.');
+        updateRouletteUI();
+    }
+
+    function calcRlPayout(winNum) {
+        let total = 0;
+        for (const [key, amount] of Object.entries(rlBets)) {
+            if (key.startsWith('n:')) {
+                if (Number(key.slice(2)) === winNum) total += amount * 36;
+            } else if (key === 'red') {
+                if (RL_RED.has(winNum)) total += amount * 2;
+            } else if (key === 'black') {
+                if (winNum !== 0 && !RL_RED.has(winNum)) total += amount * 2;
+            } else if (key === 'even') {
+                if (winNum !== 0 && winNum % 2 === 0) total += amount * 2;
+            } else if (key === 'odd') {
+                if (winNum % 2 === 1) total += amount * 2;
+            } else if (key === 'low') {
+                if (winNum >= 1 && winNum <= 18) total += amount * 2;
+            } else if (key === 'high') {
+                if (winNum >= 19 && winNum <= 36) total += amount * 2;
+            } else if (key === 'd1') {
+                if (winNum >= 1 && winNum <= 12) total += amount * 3;
+            } else if (key === 'd2') {
+                if (winNum >= 13 && winNum <= 24) total += amount * 3;
+            } else if (key === 'd3') {
+                if (winNum >= 25 && winNum <= 36) total += amount * 3;
+            }
+        }
+        return total;
+    }
+
+    function openRoulette() {
+    rlBets = {};
+    rlLastWinNum = null;
+    rlAllInBtn.classList.remove('active'); // <-- přidej tento řádek
+    setRlMsg('Zvol žeton, klikni na pole a roztoč!');
+    drawRouletteWheel(rlWheelAngle, null, 75);
+    updateRouletteUI();
+}
+
+     document.querySelectorAll('.rl-chip-btn').forEach((btn) => {
+     btn.addEventListener('click', () => {
+         if (rlSpinning) return;
+         rlChip = Number(btn.dataset.chip);
+         rlCustomChip.value = '';
+         rlAllInBtn.classList.remove('active');
+         document.querySelectorAll('.rl-chip-btn').forEach((b) => b.classList.toggle('active', b === btn));
+     });
+ });
+
+ rlAllInBtn.addEventListener('click', () => {
+     if (rlSpinning) return;
+     const remaining = aCoins - getRlTotalBet();
+     if (remaining <= 0) {
+         setRlMsg('Nemáš žádné volné A coiny!', 'lose');
+         return;
+     }
+     rlChip = remaining;
+     rlCustomChip.value = '';
+     document.querySelectorAll('.rl-chip-btn').forEach((b) => b.classList.remove('active'));
+     rlAllInBtn.classList.add('active');
+     setRlMsg(`Žeton nastaven na vše (${remaining.toLocaleString('cs-CZ')} AC). Klikni na pole!`);
+ });
+
+ rlCustomChip.addEventListener('input', () => {
+     const v = parsePositiveInt(rlCustomChip.value);
+     rlAllInBtn.classList.remove('active');
+     document.querySelectorAll('.rl-chip-btn').forEach((b) => b.classList.remove('active'));
+     if (v > 0) rlChip = v;
+ });
+
+    function spinRoulette() {
+        if (rlSpinning) return;
+        const totalBet = getRlTotalBet();
+        if (totalBet <= 0) {
+            setRlMsg('Nejdřív polož alespoň jednu sázku!', 'lose');
+            return;
+        }
+        if (totalBet > aCoins) {
+            setRlMsg('Nemáš dost A coinů na tuto sázku!', 'lose');
+            return;
+        }
+
+        rlSpinning = true;
+        rlLastWinNum = null;
+        rlLastBets = { ...rlBets };
+rlAllInBtn.classList.remove('active'); // <-- přidej tento řádek
+changeACoins(-totalBet);
+        setRlMsg('Kolo se točí…');
+        updateRouletteUI();
+
+        const winNum = Math.floor(Math.random() * 37);
+        const winIdx = RL_WHEEL.indexOf(winNum);
+        const startWheel = rlWheelAngle;
+        const desiredMod = (-Math.PI / 2) - (winIdx + 0.5) * RL_ARC;
+        const deltaMod = ((desiredMod - startWheel) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+        const targetWheel = startWheel + Math.PI * 2 * 5 + deltaMod;
+
+        const duration = 3400;
+        const startTime = performance.now();
+
+        function animate(now) {
+            const t = Math.min((now - startTime) / duration, 1);
+            const eased = 1 - Math.pow(1 - t, 3);
+
+            rlWheelAngle = startWheel + (targetWheel - startWheel) * eased;
+            const ballAngle = -Math.PI / 2 + (1 - eased) * (Math.PI * 2 * 4);
+            const ballRadius = 109 - (109 - 75) * Math.pow(eased, 1.5);
+
+            drawRouletteWheel(rlWheelAngle, ballAngle, ballRadius);
+
+            if (t < 1) {
+                requestAnimationFrame(animate);
+            } else {
+                rlSpinning = false;
+                rlLastWinNum = winNum;
+                rlHistory.unshift(winNum);
+                if (rlHistory.length > 8) rlHistory.pop();
+
+                const payout = calcRlPayout(winNum);
+                if (payout > 0) changeACoins(payout);
+
+                const net = payout - totalBet;
+                const colTxt = rlColorLabel(winNum);
+                if (net > 0) {
+                    setRlMsg(`Padla ${winNum} (${colTxt})! Výhra +${net} A coin!`, 'win');
+                } else if (net === 0) {
+                    setRlMsg(`Padla ${winNum} (${colTxt}). Sázky se vyrovnaly (0).`, 'push');
+                } else {
+                    setRlMsg(`Padla ${winNum} (${colTxt}). Prohra ${net} A coin.`, 'lose');
+                }
+
+                rlBets = {};
+                updateRouletteUI();
+            }
+        }
+
+        requestAnimationFrame(animate);
+    }
+
+    rlSpinBtn.addEventListener('click', spinRoulette);
+    rlClearBtn.addEventListener('click', () => {
+    if (rlSpinning) return;
+    rlBets = {};
+    rlAllInBtn.classList.remove('active'); // <-- přidej tento řádek
+    setRlMsg('Sázky smazány.');
+    updateRouletteUI();
+});
+
+    rlRepeatBtn.addEventListener('click', () => {
+        if (rlSpinning) return;
+        const needed = getRlTotalBet(rlLastBets);
+        if (needed <= 0) return;
+        if (needed > aCoins) {
+            setRlMsg(`Na zopakování potřebuješ ${needed} A coinů.`, 'lose');
+            return;
+        }
+        rlLastWinNum = null;
+        rlBets = { ...rlLastBets };
+        setRlMsg(`Minulé sázky obnoveny (${needed} A coin).`);
+        updateRouletteUI();
+    });
+    closeRlBtn.addEventListener('click', () => {
+        if (rlSpinning) {
+            setRlMsg('Počkej, až se kolo dotočí!', 'lose');
+            return;
+        }
+        rlBets = {};
+        rlOverlay.classList.remove('active');
+        activeStation = null;
+        updateModalLayout();
+    });
+
+    buildRouletteBoard();
+    drawRouletteWheel(rlWheelAngle, null, 75);
+
+    // === BANKOMAT (ATM 201) ===
+    function setAtmMsg(text, type = '') {
+        atmMsgEl.textContent = text;
+        atmMsgEl.className = 'atm-msg' + (type ? ' ' + type : '');
+    }
+
+    function parsePositiveInt(val) {
+        const num = Math.floor(Number(val));
+        return Number.isFinite(num) && num > 0 ? num : 0;
+    }
+
+    function hideAtmResetDialogs() {
+        atmResetStep1.classList.add('hidden');
+        atmResetStep2.classList.add('hidden');
+        atmResetPassInput.value = '';
+        atmResetPassError.textContent = '';
+    }
+
+    function formatRemaining(ms) {
+        if (ms <= 0) return 'brzy';
+        const days = Math.floor(ms / DAY_MS);
+        const hours = Math.floor((ms % DAY_MS) / (60 * 60 * 1000));
+        if (days > 0) return `${days} d ${hours} h`;
+        const mins = Math.floor((ms % (60 * 60 * 1000)) / (60 * 1000));
+        return `${hours} h ${mins} min`;
+    }
+
+    function renderAtm() {
+        const debt = getTotalDebt();
+        const net = getNetWorth();
+
+        atmCoinsEl.textContent = `${aCoins.toLocaleString('cs-CZ')} AC`;
+        atmBankEl.textContent = `${bankBalance.toLocaleString('cs-CZ')} Kč`;
+        atmDebtEl.textContent = `${debt.toLocaleString('cs-CZ')} Kč`;
+        atmNetEl.textContent = `${net.toLocaleString('cs-CZ')} Kč`;
+        atmNetEl.className = 'atm-stat-val ' + (net < 0 ? 'neg' : 'pos');
+
+        const nextInterestMs = (lastInterestTime + WEEK_MS) - Date.now();
+        atmInterestInfo.textContent = bankBalance > 0
+            ? `Další připsání úroku (+5 % z účtu): za ${formatRemaining(nextInterestMs)}`
+            : 'Úrok +5 % týdně se přičítá z kladného zůstatku na účtu.';
+
+        // Bankovní půjčka
+        if (bankLoan && bankLoan.remaining > 0) {
+            bankLoanStatus.textContent =
+                `Aktivní dluh: ${bankLoan.remaining.toLocaleString('cs-CZ')} Kč (půjčeno ${bankLoan.principal.toLocaleString('cs-CZ')} Kč, +10 %). Další půjčku banka nedá.`;
+            bankLoanTakeWrap.style.display = 'none';
+            bankLoanRepayWrap.style.display = 'flex';
+        } else {
+            bankLoanStatus.textContent = 'Max. 5 000 Kč • Vrátíš +10 % • Jen 1 aktivní půjčka.';
+            bankLoanTakeWrap.style.display = 'flex';
+            bankLoanRepayWrap.style.display = 'none';
+        }
+
+        // Půjčka od Žida
+        if (sharkLoan && sharkLoan.remaining > 0) {
+            const leftMs = sharkLoan.dueDate - Date.now();
+            const dueText = leftMs > 0
+                ? `Do konce lhůty: ${formatRemaining(leftMs)}`
+                : `Po splatnosti! Připočteno dní s +2 %: ${sharkLoan.penaltyDaysApplied || 0}`;
+            sharkLoanStatus.textContent =
+                `Aktivní dluh: ${sharkLoan.remaining.toLocaleString('cs-CZ')} Kč (půjčeno ${sharkLoan.principal.toLocaleString('cs-CZ')} Kč). ${dueText}`;
+            sharkLoanTakeWrap.style.display = 'none';
+            sharkLoanRepayWrap.style.display = 'flex';
+        } else {
+            sharkLoanStatus.textContent = 'Max. 20 000 Kč • Vrátíš +30 % • Po 7 dnech +2 % každý den navíc.';
+            sharkLoanTakeWrap.style.display = 'flex';
+            sharkLoanRepayWrap.style.display = 'none';
+        }
+    }
+
+    function openAtm() {
+        hideAtmResetDialogs();
+        const weeksInterest = applyBankInterest();
+        const penaltyDays = applySharkPenalty();
+
+        if (weeksInterest > 0 && penaltyDays > 0) {
+            setAtmMsg(`Připsán týdenní úrok (+5 % × ${weeksInterest}) i penále žida (+2 % × ${penaltyDays} d).`);
+        } else if (weeksInterest > 0) {
+            setAtmMsg(`Připsán týdenní úrok (+5 % za ${weeksInterest} týd.)!`, 'win');
+        } else if (penaltyDays > 0) {
+            setAtmMsg(`Žid připočetl penále za ${penaltyDays} d po splatnosti (+2 %/den)!`, 'lose');
+        } else {
+            setAtmMsg('Zvol částku pro převod nebo vyber půjčku.');
+        }
+
+        renderAtm();
+
+        // Pokud je hodnota AC + Kč (po odečtení dluhů) < 0, vždy zobraz tipodalkana.png
+        const net = getNetWorth();
+        if (net < 0) {
+            atmNegValue.textContent = `${net.toLocaleString('cs-CZ')} Kč`;
+            atmNegImg.style.display = 'block';
+            atmNegFallback.style.display = 'none';
+            atmNegOverlay.classList.add('active');
+        } else {
+            atmNegOverlay.classList.remove('active');
+        }
+    }
+
+    atmNegCloseBtn.addEventListener('click', () => {
+        atmNegOverlay.classList.remove('active');
+    });
+
+    // Vklad a výběr (1 AC = 1 Kč)
+    atmDepositBtn.addEventListener('click', () => {
+        const amt = parsePositiveInt(atmAmountInput.value);
+        if (!amt) { setAtmMsg('Zadej kladnou celou částku!', 'lose'); return; }
+        if (amt > aCoins) { setAtmMsg('Nemáš dost A coinů na vklad!', 'lose'); return; }
+        aCoins -= amt;
+        bankBalance += amt;
+        atmAmountInput.value = '';
+        updateHUD();
+        updatePlayerProgress();
+        renderAtm();
+        setAtmMsg(`Vloženo ${amt.toLocaleString('cs-CZ')} AC → ${amt.toLocaleString('cs-CZ')} Kč na účet.`, 'win');
+    });
+
+    atmWithdrawBtn.addEventListener('click', () => {
+        const amt = parsePositiveInt(atmAmountInput.value);
+        if (!amt) { setAtmMsg('Zadej kladnou celou částku!', 'lose'); return; }
+        if (amt > bankBalance) { setAtmMsg('Na bankovním účtu není dost Kč!', 'lose'); return; }
+        bankBalance -= amt;
+        aCoins += amt;
+        atmAmountInput.value = '';
+        updateHUD();
+        updatePlayerProgress();
+        renderAtm();
+        setAtmMsg(`Vybráno ${amt.toLocaleString('cs-CZ')} Kč → ${amt.toLocaleString('cs-CZ')} AC do kasina.`, 'win');
+    });
+
+    atmDepositAllBtn.addEventListener('click', () => {
+        if (aCoins <= 0) { setAtmMsg('Nemáš žádné A coiny k vložení.', 'lose'); return; }
+        const amt = aCoins;
+        aCoins = 0;
+        bankBalance += amt;
+        updateHUD();
+        updatePlayerProgress();
+        renderAtm();
+        setAtmMsg(`Vloženo vše: ${amt.toLocaleString('cs-CZ')} AC → Kč.`, 'win');
+    });
+
+    atmWithdrawAllBtn.addEventListener('click', () => {
+        if (bankBalance <= 0) { setAtmMsg('Na účtu nemáš žádné Kč k výběru.', 'lose'); return; }
+        const amt = bankBalance;
+        bankBalance = 0;
+        aCoins += amt;
+        updateHUD();
+        updatePlayerProgress();
+        renderAtm();
+        setAtmMsg(`Vybráno vše: ${amt.toLocaleString('cs-CZ')} Kč → AC.`, 'win');
+    });
+
+    // Banka – půjčka (+10 %, max 5 000 Kč)
+    bankLoanTakeBtn.addEventListener('click', () => {
+        if (bankLoan && bankLoan.remaining > 0) {
+            setAtmMsg('Už máš nesplacenou půjčku od banky!', 'lose');
+            return;
+        }
+        const amt = parsePositiveInt(bankLoanAmountInput.value);
+        if (!amt || amt > BANK_MAX_LOAN) {
+            setAtmMsg(`Banka půjčuje jen 1 až ${BANK_MAX_LOAN.toLocaleString('cs-CZ')} Kč.`, 'lose');
+            return;
+        }
+        const toRepay = Math.ceil(amt * 1.10);
+        bankLoan = { principal: amt, remaining: toRepay, createdAt: Date.now() };
+        bankBalance += amt;
+        bankLoanAmountInput.value = '';
+        updateHUD();
+        updatePlayerProgress();
+        renderAtm();
+        setAtmMsg(`Banka půjčila ${amt.toLocaleString('cs-CZ')} Kč na účet. K vrácení: ${toRepay.toLocaleString('cs-CZ')} Kč (+10 %).`, 'win');
+    });
+
+    function repayBankLoan(payAll = false) {
+        if (!bankLoan || bankLoan.remaining <= 0) return;
+        const requested = payAll ? bankLoan.remaining : parsePositiveInt(bankLoanRepayAmountInput.value);
+        if (!requested) { setAtmMsg('Zadej částku splátky!', 'lose'); return; }
+        const pay = Math.min(requested, bankLoan.remaining);
+        if (pay > bankBalance) {
+            setAtmMsg('Na účtu nemáš dost Kč (vlož nejdřív A coiny).', 'lose');
+            return;
+        }
+        bankBalance -= pay;
+        bankLoan.remaining -= pay;
+        bankLoanRepayAmountInput.value = '';
+        if (bankLoan.remaining <= 0) {
+            bankLoan = null;
+            setAtmMsg(`Půjčka od banky kompletně splacena (−${pay.toLocaleString('cs-CZ')} Kč)!`, 'win');
+        } else {
+            setAtmMsg(`Splaceno ${pay.toLocaleString('cs-CZ')} Kč bance. Zbývá ${bankLoan.remaining.toLocaleString('cs-CZ')} Kč.`, 'win');
+        }
+        updateHUD();
+        updatePlayerProgress();
+        renderAtm();
+    }
+
+    bankLoanRepayBtn.addEventListener('click', () => repayBankLoan(false));
+    bankLoanRepayAllBtn.addEventListener('click', () => repayBankLoan(true));
+
+    // Žid – půjčka (+30 %, max 20 000 Kč, po 7 dnech +2 % denně)
+    sharkLoanTakeBtn.addEventListener('click', () => {
+        if (sharkLoan && sharkLoan.remaining > 0) {
+            setAtmMsg('Už máš nesplacenou půjčku od Žida!', 'lose');
+            return;
+        }
+        const amt = parsePositiveInt(sharkLoanAmountInput.value);
+        if (!amt || amt > SHARK_MAX_LOAN) {
+            setAtmMsg(`Žid půjčuje jen 1 až ${SHARK_MAX_LOAN.toLocaleString('cs-CZ')} Kč.`, 'lose');
+            return;
+        }
+        const now = Date.now();
+        const baseDue = Math.ceil(amt * 1.30);
+        sharkLoan = {
+            principal: amt,
+            baseDue,
+            remaining: baseDue,
+            createdAt: now,
+            dueDate: now + WEEK_MS,
+            penaltyDaysApplied: 0
+        };
+        bankBalance += amt;
+        sharkLoanAmountInput.value = '';
+        updateHUD();
+        updatePlayerProgress();
+        renderAtm();
+        setAtmMsg(`Žid půjčil ${amt.toLocaleString('cs-CZ')} Kč na účet. Do 7 dnů vrať ${baseDue.toLocaleString('cs-CZ')} Kč (+30 %), pak +2 %/den!`, 'win');
+    });
+
+    function repaySharkLoan(payAll = false) {
+        if (!sharkLoan || sharkLoan.remaining <= 0) return;
+        const requested = payAll ? sharkLoan.remaining : parsePositiveInt(sharkLoanRepayAmountInput.value);
+        if (!requested) { setAtmMsg('Zadej částku splátky!', 'lose'); return; }
+        const pay = Math.min(requested, sharkLoan.remaining);
+        if (pay > bankBalance) {
+            setAtmMsg('Na účtu nemáš dost Kč (vlož nejdřív A coiny).', 'lose');
+            return;
+        }
+        bankBalance -= pay;
+        sharkLoan.remaining -= pay;
+        sharkLoanRepayAmountInput.value = '';
+        if (sharkLoan.remaining <= 0) {
+            sharkLoan = null;
+            setAtmMsg(`Půjčka od Žida kompletně splacena (−${pay.toLocaleString('cs-CZ')} Kč)!`, 'win');
+        } else {
+            setAtmMsg(`Splaceno ${pay.toLocaleString('cs-CZ')} Kč Židovi. Zbývá ${sharkLoan.remaining.toLocaleString('cs-CZ')} Kč.`, 'win');
+        }
+        updateHUD();
+        updatePlayerProgress();
+        renderAtm();
+    }
+
+    sharkLoanRepayBtn.addEventListener('click', () => repaySharkLoan(false));
+    sharkLoanRepayAllBtn.addEventListener('click', () => repaySharkLoan(true));
+
+    // Zabít se (dvojité potvrzení + heslo u registrovaných)
+    atmResetBtn.addEventListener('click', () => {
+        atmResetStep2.classList.add('hidden');
+        atmResetStep1.classList.remove('hidden');
+    });
+
+    atmResetCancel1Btn.addEventListener('click', hideAtmResetDialogs);
+    atmResetCancel2Btn.addEventListener('click', hideAtmResetDialogs);
+
+    atmResetConfirm1Btn.addEventListener('click', () => {
+        atmResetStep1.classList.add('hidden');
+        atmResetStep2.classList.remove('hidden');
+        atmResetPassError.textContent = '';
+        atmResetPassInput.value = '';
+        if (currentUser) {
+            atmResetPassWrap.style.display = 'block';
+            atmResetPassInput.focus();
+        } else {
+            atmResetPassWrap.style.display = 'none';
+        }
+    });
+
+    atmResetConfirm2Btn.addEventListener('click', () => {
+        if (currentUser) {
+            const users = loadUsers();
+            const entered = atmResetPassInput.value;
+            if (!users[currentUser] || users[currentUser].pass !== entered) {
+                atmResetPassError.textContent = 'Nesprávné heslo! Reset zrušen.';
+                return;
+            }
+        }
+        aCoins = START_COINS;
+        bankBalance = START_BANK;
+        lastInterestTime = Date.now();
+        bankLoan = null;
+        sharkLoan = null;
+        player.x = 400;
+        player.y = 390;
+        updatePlayerProgress();
+        updateHUD();
+        hideAtmResetDialogs();
+        atmNegOverlay.classList.remove('active');
+        renderAtm();
+        setAtmMsg('Účet byl kompletně resetován na základ (1 000 AC, 4 000 Kč).', 'win');
+    });
+
+    closeAtmBtn.addEventListener('click', () => {
+        hideAtmResetDialogs();
+        atmNegOverlay.classList.remove('active');
+        atmOverlay.classList.remove('active');
+        activeStation = null;
+        updateModalLayout();
+    });
+
+    // === HERNÍ SMYČKA ===
+    function loop() {
+        update();
+        drawMap();
+        if (inGame) drawPlayer();
+        requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('beforeunload', updatePlayerProgress);
+
+    updateHUD();
+    updateModalLayout();
+    requestAnimationFrame(loop);
+</script>
+
+</body>
+</html>
