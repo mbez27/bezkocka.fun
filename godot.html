@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Čekání na Godota – bezkocka.fun</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 62px 12px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            min-height: 100dvh;
+            background: #0d0816;
+            font-family: 'Courier New', Courier, monospace;
+            color: #fff;
+            user-select: none;
+            -webkit-user-select: none;
+            overscroll-behavior: none;
+        }
+
+        /* Menu vlevo nahoře (stejné jako bezkocka.fun) */
+        .menu-toggle {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            z-index: 1000;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            border: 2px solid #ffd166;
+            border-radius: 6px;
+            background: #1b1130;
+            color: #ffd166;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 3px 3px 0 #000;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .menu-toggle svg { width: 18px; height: 18px; display: block; }
+        .menu-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 1001;
+            background: rgba(0, 0, 0, 0.55);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+        }
+        .menu-backdrop.open { opacity: 1; visibility: visible; }
+        .games-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1002;
+            width: min(290px, 82vw);
+            height: 100vh;
+            height: 100dvh;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background: #181028;
+            border-right: 3px solid #ffd166;
+            box-shadow: 6px 0 24px rgba(0, 0, 0, 0.6);
+            transform: translateX(-100%);
+            visibility: hidden;
+            transition: transform 0.25s ease, visibility 0.25s ease;
+            overflow-y: auto;
+        }
+        .games-menu.open { transform: translateX(0); visibility: visible; }
+        .menu-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #3c265e;
+        }
+        .menu-brand { font-size: 1.15rem; font-weight: 800; color: #ffd166; }
+        .menu-close {
+            width: 34px;
+            height: 34px;
+            border: 2px solid #ffd166;
+            border-radius: 4px;
+            background: #2b1a4a;
+            color: #fff;
+            font-size: 1.3rem;
+            cursor: pointer;
+        }
+        .menu-section-title {
+            margin: 10px 4px 2px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #b59fd4;
+        }
+        .menu-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .menu-link {
+            display: flex;
+            align-items: center;
+            padding: 11px 13px;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            text-decoration: none;
+            color: #f4eeff;
+            background: #25173f;
+            border: 2px solid #3f2868;
+        }
+        .menu-link.active {
+            border-color: #ffd166;
+            color: #ffd166;
+            background: #35205a;
+        }
+        .menu-footer {
+            margin-top: auto;
+            padding-top: 12px;
+            border-top: 2px solid #3c265e;
+            font-size: 0.8rem;
+            color: #b59fd4;
+        }
+
+        /* Horní lišta */
+        #hud {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 8px 16px;
+            width: 100%;
+            max-width: 800px;
+            margin-bottom: 10px;
+            padding: 8px 14px;
+            background: #1b1130;
+            border: 3px solid #ffd166;
+            box-shadow: 4px 4px 0 #000;
+            font-size: 13.5px;
+            font-weight: 700;
+        }
+        .hud-gold { color: #ffd166; }
+        .hud-mint { color: #7effa6; }
+        .hud-sky { color: #9ad1ff; }
+        .hud-btn {
+            padding: 4px 10px;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #fff;
+            background: #332058;
+            border: 2px solid #b58eff;
+            border-radius: 4px;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .hud-btn:hover { background: #462d78; }
+
+        /* Herní okno */
+        #stage-wrap {
+            position: relative;
+            width: 800px;
+            max-width: 100%;
+            border: 4px solid #ffd166;
+            box-shadow: 0 0 28px rgba(255, 209, 102, 0.14), 6px 6px 0 #000;
+            background: #120b21;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        /* Výběr postavy */
+        #selectOverlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 18px;
+            text-align: center;
+            background: rgba(14, 10, 26, 0.9);
+            z-index: 10;
+        }
+        #selectOverlay.hidden { display: none; }
+        .title-main {
+            margin: 0;
+            font-size: clamp(22px, 5vw, 34px);
+            color: #ffd166;
+            text-shadow: 3px 3px 0 #3f1d5e;
+            letter-spacing: 2px;
+        }
+        .title-sub {
+            margin: 0;
+            font-size: 13px;
+            color: #d9cef0;
+            max-width: 520px;
+            line-height: 1.45;
+        }
+        .char-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 14px;
+            width: 100%;
+        }
+        .char-card {
+            flex: 1 1 200px;
+            max-width: 260px;
+            padding: 14px 16px;
+            background: #23163d;
+            border: 3px solid #b58eff;
+            box-shadow: 4px 4px 0 #000;
+            color: #fff;
+            font-family: inherit;
+            cursor: pointer;
+            text-align: center;
+            transition: transform 0.12s ease, border-color 0.12s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .char-card:hover {
+            border-color: #ffd166;
+            background: #2e1d50;
+            transform: translateY(-2px);
+        }
+        .char-name {
+            font-size: 18px;
+            font-weight: 900;
+            color: #ffd166;
+            margin-bottom: 4px;
+        }
+        .char-nick {
+            font-size: 12px;
+            color: #9ad1ff;
+            margin-bottom: 8px;
+        }
+        .char-desc {
+            font-size: 12px;
+            color: #e6dcfa;
+            line-height: 1.35;
+        }
+        .music-note {
+            font-size: 11.5px;
+            color: #b9aed0;
+        }
+
+        /* Oznámení milníku */
+        #toast {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 6px 14px;
+            background: rgba(20, 12, 38, 0.92);
+            border: 2px solid #ffd166;
+            color: #ffd166;
+            font-size: 12.5px;
+            font-weight: 800;
+            box-shadow: 3px 3px 0 #000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+            white-space: nowrap;
+            max-width: 92%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            z-index: 6;
+        }
+        #toast.show { opacity: 1; }
+
+        /* Spodní ovládací panel */
+        #controls {
+            width: 100%;
+            max-width: 800px;
+            margin-top: 10px;
+            padding: 10px 12px;
+            background: #1b1130;
+            border: 3px solid #ffd166;
+            box-shadow: 4px 4px 0 #000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .action-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 7px;
+        }
+        .act-btn {
+            padding: 8px 12px;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: #160c29;
+            background: #ffd166;
+            border: 2px solid #fff3c4;
+            box-shadow: 2px 2px 0 #000;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .act-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #000; }
+        .act-btn.alt { background: #332058; color: #fff; border-color: #b58eff; }
+        .act-btn.move {
+            min-width: 48px;
+            background: #25365e;
+            color: #9ad1ff;
+            border-color: #9ad1ff;
+            touch-action: none;
+        }
+        .music-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 8px;
+            border-top: 2px solid #3c265e;
+            font-size: 12.5px;
+        }
+        .music-left, .music-right {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        select.music-select {
+            padding: 4px 8px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            color: #fff;
+            background: #120b21;
+            border: 2px solid #b58eff;
+            border-radius: 4px;
+        }
+        input[type="range"] {
+            width: 90px;
+            accent-color: #ffd166;
+            cursor: pointer;
+        }
+        #eventLog {
+            width: 100%;
+            max-width: 800px;
+            margin-top: 8px;
+            font-size: 12.5px;
+            color: #cbbfe0;
+            text-align: center;
+            min-height: 18px;
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 58px 8px 16px; }
+            #hud { font-size: 12px; padding: 6px 10px; gap: 6px 10px; }
+            .char-card { max-width: none; padding: 12px; }
+            .act-btn { font-size: 12px; padding: 8px 10px; }
+            .music-row { justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <button class="menu-toggle" id="menuToggle" type="button" aria-label="Otevřít menu her" aria-expanded="false" aria-controls="gamesMenu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <line x1="3" y1="12" x2="21" y2="12"/>
+            <line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+        <span>Hry</span>
+    </button>
+
+    <div class="menu-backdrop" id="menuBackdrop"></div>
+
+    <nav class="games-menu" id="gamesMenu" aria-label="Menu her" aria-hidden="true">
+        <div class="menu-header">
+            <span class="menu-brand">bezkocka.fun</span>
+            <button class="menu-close" id="menuClose" type="button" aria-label="Zavřít menu">&times;</button>
+        </div>
+        <ul class="menu-list">
+            <li><a href="index.html" class="menu-link">🏠 Úvod</a></li>
+        </ul>
+        <div class="menu-section-title">Hry</div>
+        <ul class="menu-list">
+            <li><a href="rybareni.html" class="menu-link">🎣 Chytit rybu</a></li>
+            <li><a href="agartha.html" class="menu-link">🌌 Cesta do Agarthy</a></li>
+            <li><a href="police.html" class="menu-link">👮🎯 Americká policie</a></li>
+            <li><a href="casino201.html" class="menu-link">🎰 Casino 201</a></li>
+            <li><a href="godot.html" class="menu-link active">🌳 Čekání na Godota</a></li>
+        </ul>
+        <div class="menu-footer">© 2027 bezkocka.fun</div>
+    </nav>
+
+    <div id="hud">
+        <div class="hud-mint">Postava: <span id="hudChar">–</span></div>
+        <div class="hud-gold">Den: <span id="hudDay">1</span></div>
+        <div class="hud-sky">Teď: <span id="hudTime">00:00</span></div>
+        <div>Celkem: <span id="hudTotal">00:00</span></div>
+        <button type="button" class="hud-btn" id="switchCharBtn">Změnit postavu</button>
+    </div>
+
+    <div id="stage-wrap">
+        <canvas id="godotCanvas" width="800" height="420"></canvas>
+        <div id="toast"></div>
+
+        <div id="selectOverlay">
+            <h1 class="title-main">ČEKÁNÍ NA GODOTA</h1>
+            <p class="title-sub">Venkovská cesta. Osamělý strom. Večer. Vyber si, za koho dneska budeš čekat, než přijde.</p>
+            <div class="char-grid">
+                <button type="button" class="char-card" id="pickEstragon">
+                    <div class="char-name">Estragon</div>
+                    <div class="char-nick">„Gogo“</div>
+                </button>
+                <button type="button" class="char-card" id="pickVladimir">
+                    <div class="char-name">Vladimír</div>
+                    <div class="char-nick">„Didi“</div>
+                </button>
+            </div>
+            <div class="music-note">Po výběru postavy se automaticky spustí tichá generovaná hudba.</div>
+        </div>
+    </div>
+
+    <div id="controls">
+        <div class="action-row" id="actionBar"></div>
+        <div class="music-row">
+            <div class="music-left">
+                <button type="button" class="hud-btn" id="musicToggleBtn">🔊 Hudba: ZAP</button>
+                <select class="music-select" id="musicStyle" aria-label="Styl hudby">
+                    <option value="bagpipes" selected>Skotské dudy (všechny písně)</option>
+                    <option value="piano">Melancholický klavír</option>
+                    <option value="box">Hudební skříňka</option>
+                    <option value="ambient">Noční ambient</option>
+                    <option value="bagpipes_grace">Dudy: Amazing Grace</option>
+                    <option value="bagpipes_auld">Dudy: Auld Lang Syne</option>
+                    <option value="bagpipes_lomond">Dudy: Loch Lomond</option>
+                </select>
+                <label style="display:inline-flex;align-items:center;gap:5px;">
+                    Hlasitost
+                    <input type="range" id="musicVol" min="0" max="100" value="45">
+                </label>
+            </div>
+            <div class="music-right">
+                <button type="button" class="hud-btn" id="resetSaveBtn">Reset čekání</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="eventLog">PC: Pohyb <strong>A/D</strong> nebo <strong>←/→</strong>, hudba <strong>M</strong>. Mobil: použij tlačítka pod scénou.</div>
+
+<script>
+(() => {
+    const $ = (id) => document.getElementById(id);
+
+    // === MENU ===
+    const menuToggle = $('menuToggle'), gamesMenu = $('gamesMenu'), menuBackdrop = $('menuBackdrop');
+    function setMenuOpen(open) {
+        gamesMenu.classList.toggle('open', open);
+        menuBackdrop.classList.toggle('open', open);
+        menuToggle.setAttribute('aria-expanded', String(open));
+        gamesMenu.setAttribute('aria-hidden', String(!open));
+    }
+    menuToggle.addEventListener('click', () => { setMenuOpen(!gamesMenu.classList.contains('open')); menuToggle.blur(); });
+    $('menuClose').addEventListener('click', () => setMenuOpen(false));
+    menuBackdrop.addEventListener('click', () => setMenuOpen(false));
+
+    // === ULOŽENÍ (bezpečné i v anonymním Safari) ===
+    const SAVE_KEY = 'godot201_save_v1';
+    function loadSave() {
+        try {
+            const raw = localStorage.getItem(SAVE_KEY);
+            if (!raw) return { totalSec: 0, day: 1, milestones: [] };
+            const d = JSON.parse(raw);
+            return {
+                totalSec: Number.isFinite(d.totalSec) ? d.totalSec : 0,
+                day: Number.isInteger(d.day) && d.day >= 1 ? d.day : 1,
+                milestones: Array.isArray(d.milestones) ? d.milestones : []
+            };
+        } catch (e) {
+            return { totalSec: 0, day: 1, milestones: [] };
+        }
+    }
+    function writeSave() {
+        try {
+            localStorage.setItem(SAVE_KEY, JSON.stringify({
+                totalSec: Math.floor(save.totalSec),
+                day: save.day,
+                milestones: save.milestones
+            }));
+        } catch (e) {}
+    }
+    let save = loadSave();
+
+    // === HUDEBNÍ SYNTEZÁTOR (Web Audio API – bez externích MP3) ===
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null, masterGain = null, noiseBuffer = null;
+    let musicEnabled = true, musicPlaying = false, musicTimer = null;
+    let musicStyle = 'bagpipes', beatIdx = 0, chordIdx = 0;
+        let pipeNodes = null, pipeTrackIdx = 0, pipeNoteIdx = 0, pipePrevNote = null;
+    const PIPE_ORDER = ['grace', 'auld', 'lomond'];
+    const PIPE_FREQ = {
+        D4: 293.66, E4: 329.63, G4: 392.00, A4: 440.00,
+        B4: 493.88, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880.00
+    };
+    const PIPE_TRACKS = {
+        grace: {
+            name: 'Amazing Grace',
+            bpm: 66,
+            notes: [
+                ['D4', 1],
+                ['G4', 2], ['B4', 0.5], ['G4', 0.5], ['B4', 2], ['A4', 1],
+                ['G4', 2], ['E4', 1], ['D4', 2], ['D4', 1],
+                ['G4', 2], ['B4', 0.5], ['G4', 0.5], ['B4', 2], ['A4', 1],
+                ['D5', 5], ['B4', 1],
+                ['D5', 1.5], ['B4', 0.5], ['D5', 1], ['B4', 2], ['A4', 1],
+                ['G4', 2], ['E4', 1], ['D4', 2], ['D4', 1],
+                ['G4', 2], ['B4', 0.5], ['G4', 0.5], ['B4', 2], ['A4', 1],
+                ['G4', 5]
+            ]
+        },
+        auld: {
+            name: 'Auld Lang Syne',
+            bpm: 92,
+            notes: [
+                ['D4', 1],
+                ['G4', 1.5], ['G4', 0.5], ['G4', 1], ['B4', 1],
+                ['A4', 1.5], ['G4', 0.5], ['A4', 1], ['B4', 0.5], ['A4', 0.5],
+                ['G4', 1.5], ['G4', 0.5], ['B4', 1], ['D5', 1], ['E5', 3], ['E5', 1],
+                ['D5', 1.5], ['B4', 0.5], ['B4', 1], ['G4', 1],
+                ['A4', 1.5], ['G4', 0.5], ['A4', 1], ['B4', 0.5], ['A4', 0.5],
+                ['G4', 1.5], ['E4', 0.5], ['E4', 1], ['D4', 1], ['G4', 3], ['E5', 1],
+                ['D5', 1.5], ['B4', 0.5], ['B4', 1], ['G4', 1],
+                ['A4', 1.5], ['G4', 0.5], ['A4', 1], ['E5', 1],
+                ['D5', 1.5], ['B4', 0.5], ['B4', 1], ['D5', 1], ['G5', 3], ['E5', 1],
+                ['D5', 1.5], ['B4', 0.5], ['B4', 1], ['G4', 1],
+                ['A4', 1.5], ['G4', 0.5], ['A4', 1], ['B4', 0.5], ['A4', 0.5],
+                ['G4', 1.5], ['E4', 0.5], ['E4', 1], ['D4', 1], ['G4', 3]
+            ]
+        },
+        lomond: {
+            name: 'Loch Lomond',
+            bpm: 88,
+            notes: [
+                ['D4', 0.5],
+                ['G4', 1], ['G4', 0.5], ['A4', 0.5], ['B4', 1.5], ['B4', 0.5],
+                ['A4', 0.5], ['G4', 0.5], ['G4', 0.5], ['E4', 0.5], ['D4', 1.5], ['D4', 0.5],
+                ['G4', 1], ['G4', 0.5], ['B4', 0.5], ['D5', 1], ['D5', 0.5], ['B4', 0.5],
+                ['A4', 3], ['D5', 1],
+                ['E5', 1], ['D5', 0.5], ['B4', 0.5], ['D5', 1], ['B4', 0.5], ['G4', 0.5],
+                ['A4', 1], ['G4', 0.5], ['E4', 0.5], ['D4', 1.5], ['D4', 0.5],
+                ['D4', 0.5], ['G4', 0.5], ['G4', 0.5], ['B4', 0.5], ['D5', 0.5], ['E5', 1], ['D5', 0.5],
+                ['B4', 0.5], ['A4', 1], ['G4', 2.5]
+            ]
+        }
+    };
+
+    function getActivePipeKey() {
+        if (musicStyle === 'bagpipes_grace') return 'grace';
+        if (musicStyle === 'bagpipes_auld') return 'auld';
+        if (musicStyle === 'bagpipes_lomond') return 'lomond';
+        return PIPE_ORDER[pipeTrackIdx % PIPE_ORDER.length];
+    }
+
+    function startPipes() {
+        if (!audioCtx || !masterGain) return;
+        stopPipes();
+        const now = audioCtx.currentTime;
+        const oscs = [], extras = [];
+
+        // Bordunové píšťaly (drony – ladění G/D)
+        const droneGain = audioCtx.createGain();
+        droneGain.gain.setValueAtTime(0.0001, now);
+        droneGain.gain.linearRampToValueAtTime(0.85, now + 0.7);
+        const droneLp = audioCtx.createBiquadFilter();
+        droneLp.type = 'lowpass';
+        droneLp.frequency.value = 540;
+        droneLp.Q.value = 1.4;
+        droneGain.connect(droneLp);
+        droneLp.connect(masterGain);
+        extras.push(droneGain, droneLp);
+
+        [
+            [98.00, 'sawtooth', 0.06, -2],   // basový bordun G2
+            [196.00, 'sawtooth', 0.045, 2],  // tenorový bordun G3
+            [146.83, 'triangle', 0.04, 0]    // kvinta D3 pro hloubku
+        ].forEach(([freq, type, vol, detune]) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = type;
+            o.frequency.setValueAtTime(freq, now);
+            o.detune.value = detune;
+            g.gain.value = vol;
+            o.connect(g);
+            g.connect(droneGain);
+            o.start(now);
+            oscs.push(o);
+            extras.push(g);
+        });
+
+        // Melodická píšťala (chanter) s nosovým formantovým filtrem
+        const chanterGain = audioCtx.createGain();
+        chanterGain.gain.setValueAtTime(0.0001, now);
+        const chanterHp = audioCtx.createBiquadFilter();
+        chanterHp.type = 'highpass';
+        chanterHp.frequency.value = 220;
+        const f1 = audioCtx.createBiquadFilter();
+        f1.type = 'peaking';
+        f1.frequency.value = 950;
+        f1.Q.value = 1.6;
+        f1.gain.value = 6;
+        const f2 = audioCtx.createBiquadFilter();
+        f2.type = 'peaking';
+        f2.frequency.value = 2100;
+        f2.Q.value = 2.0;
+        f2.gain.value = 4;
+        const chanterLp = audioCtx.createBiquadFilter();
+        chanterLp.type = 'lowpass';
+        chanterLp.frequency.value = 3000;
+        chanterLp.Q.value = 0.8;
+
+        chanterGain.connect(chanterHp);
+        chanterHp.connect(f1);
+        f1.connect(f2);
+        f2.connect(chanterLp);
+        chanterLp.connect(masterGain);
+        extras.push(chanterGain, chanterHp, f1, f2, chanterLp);
+
+        const chanterOscs = [];
+        [
+            ['sawtooth', 0.16, -5],
+            ['sawtooth', 0.16, 5],
+            ['square', 0.055, 0]
+        ].forEach(([type, vol, detune]) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = type;
+            o.frequency.setValueAtTime(PIPE_FREQ.G4, now);
+            o.detune.value = detune;
+            g.gain.value = vol;
+            o.connect(g);
+            g.connect(chanterGain);
+            o.start(now);
+            oscs.push(o);
+            chanterOscs.push(o);
+            extras.push(g);
+        });
+
+        pipeNodes = { oscs, extras, droneGain, chanterGain, chanterOscs };
+    }
+
+    function stopPipes() {
+        if (!pipeNodes || !audioCtx) { pipeNodes = null; return; }
+        const nodes = pipeNodes;
+        pipeNodes = null;
+        const now = audioCtx.currentTime;
+        try {
+            nodes.droneGain.gain.cancelScheduledValues(now);
+            nodes.droneGain.gain.setValueAtTime(Math.max(0.0001, nodes.droneGain.gain.value), now);
+            nodes.droneGain.gain.linearRampToValueAtTime(0.0001, now + 0.25);
+            nodes.chanterGain.gain.cancelScheduledValues(now);
+            nodes.chanterGain.gain.setValueAtTime(Math.max(0.0001, nodes.chanterGain.gain.value), now);
+            nodes.chanterGain.gain.linearRampToValueAtTime(0.0001, now + 0.12);
+        } catch (e) {}
+        setTimeout(() => {
+            nodes.oscs.forEach((o) => { try { o.stop(); o.disconnect(); } catch (e) {} });
+            nodes.extras.forEach((n) => { try { n.disconnect(); } catch (e) {} });
+        }, 320);
+    }
+
+    function setPipeNote(noteName, prevName) {
+        if (!pipeNodes || !audioCtx || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime;
+        const cg = pipeNodes.chanterGain.gain;
+        cg.cancelScheduledValues(now);
+        cg.setValueAtTime(Math.max(0.0001, cg.value), now);
+
+        if (!noteName || !PIPE_FREQ[noteName]) {
+            cg.linearRampToValueAtTime(0.0001, now + 0.08);
+            return;
+        }
+        const freq = PIPE_FREQ[noteName];
+        cg.linearRampToValueAtTime(0.24, now + 0.03);
+
+        // Ozdobný příraz (grace note) při opakování stejného tónu
+        const graceFreq = (prevName === noteName)
+            ? (noteName === 'G5' ? PIPE_FREQ.A5 : PIPE_FREQ.G5)
+            : null;
+
+        pipeNodes.chanterOscs.forEach((o) => {
+            o.frequency.cancelScheduledValues(now);
+            if (graceFreq) {
+                o.frequency.setValueAtTime(graceFreq, now);
+                o.frequency.setValueAtTime(freq, now + 0.034);
+            } else {
+                o.frequency.setValueAtTime(o.frequency.value, now);
+                o.frequency.linearRampToValueAtTime(freq, now + 0.015);
+            }
+        });
+    }
+
+    function schedulePipeNote() {
+        if (!musicPlaying || !musicEnabled || !musicStyle.startsWith('bagpipes')) return;
+        const track = PIPE_TRACKS[getActivePipeKey()];
+        if (pipeNoteIdx === 0 && started) {
+            showToast(`🎵 Dudy: ${track.name}`);
+        }
+        if (pipeNoteIdx >= track.notes.length) {
+            // Krátká pauza melodie mezi písněmi – drony hrají dál
+            setPipeNote(null, null);
+            pipeNoteIdx = 0;
+            pipePrevNote = null;
+            if (musicStyle === 'bagpipes') {
+                pipeTrackIdx = (pipeTrackIdx + 1) % PIPE_ORDER.length;
+            }
+            musicTimer = setTimeout(schedulePipeNote, 1800);
+            return;
+        }
+        const [note, beats] = track.notes[pipeNoteIdx++];
+        setPipeNote(note, pipePrevNote);
+        pipePrevNote = note;
+        const ms = Math.max(80, (60 / track.bpm) * beats * 1000);
+        musicTimer = setTimeout(schedulePipeNote, ms);
+    }
+
+    const CHORDS = [
+        [220.00, 261.63, 329.63, 392.00], // Am7
+        [174.61, 220.00, 261.63, 329.63], // Fmaj7
+        [146.83, 220.00, 261.63, 329.63], // Dm7
+        [164.81, 207.65, 246.94, 329.63]  // E7
+    ];
+    const MELODY = [440, 493.88, 523.25, 587.33, 659.25, 523.25, 440, 392, 329.63];
+
+    function ensureAudio() {
+        if (!AudioCtx) return false;
+        if (!audioCtx) {
+            audioCtx = new AudioCtx();
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = (Number($('musicVol').value) / 100) * 0.45;
+            masterGain.connect(audioCtx.destination);
+            // Šum pro jemný vítr
+            const len = audioCtx.sampleRate * 2;
+            noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+            const data = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        }
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+        }
+        return true;
+    }
+
+    function playTone(freq, dur, vol, type = 'triangle', attack = 0.03, detune = 0) {
+        if (!audioCtx || !masterGain || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        osc.detune.value = detune;
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(vol, now + attack);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(g);
+        g.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + dur + 0.05);
+        osc.onended = () => { osc.disconnect(); g.disconnect(); };
+    }
+
+    function playWindGust(dur = 3.2, vol = 0.04) {
+        if (!audioCtx || !noiseBuffer || !masterGain || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime;
+        const src = audioCtx.createBufferSource();
+        src.buffer = noiseBuffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(340, now);
+        filter.frequency.linearRampToValueAtTime(520, now + dur * 0.5);
+        filter.frequency.linearRampToValueAtTime(280, now + dur);
+        filter.Q.value = 1.8;
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(vol, now + dur * 0.45);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        src.connect(filter);
+        filter.connect(g);
+        g.connect(masterGain);
+        src.start(now);
+        src.stop(now + dur + 0.05);
+        src.onended = () => { src.disconnect(); filter.disconnect(); g.disconnect(); };
+    }
+
+    function playSfx(kind) {
+        if (!musicEnabled || !ensureAudio()) return;
+        if (kind === 'call') playTone(392, 0.35, 0.14, 'sine', 0.02);
+        else if (kind === 'step') playTone(110, 0.08, 0.07, 'triangle', 0.005);
+        else if (kind === 'chime') { playTone(523.25, 0.6, 0.14, 'sine', 0.01); setTimeout(() => playTone(659.25, 0.9, 0.11, 'sine', 0.01), 160); }
+        else if (kind === 'hum') { playTone(293.66, 0.4, 0.12, 'triangle', 0.04); setTimeout(() => playTone(329.63, 0.5, 0.12, 'triangle', 0.04), 280); }
+        else if (kind === 'boy') { playTone(440, 0.5, 0.16, 'sine', 0.02); setTimeout(() => playTone(554.37, 0.8, 0.14, 'sine', 0.02), 200); }
+    }
+
+    function scheduleMusicStep() {
+        if (!musicPlaying || !musicEnabled) return;
+        const chord = CHORDS[chordIdx % CHORDS.length];
+        let delayMs = 950;
+
+        if (musicStyle === 'piano') {
+            if (beatIdx === 0) {
+                playTone(chord[0] * 0.5, 3.8, 0.22, 'triangle', 0.04);
+                playTone(chord[1], 2.8, 0.12, 'sine', 0.06);
+                playTone(chord[2], 2.8, 0.10, 'sine', 0.08);
+            } else if (beatIdx === 2) {
+                playTone(chord[3], 2.1, 0.09, 'sine', 0.05);
+            }
+            if (Math.random() < 0.72) {
+                const n = MELODY[(chordIdx * 2 + beatIdx + Math.floor(Math.random() * 2)) % MELODY.length];
+                playTone(n, 2.2, 0.12, 'triangle', 0.02, -4 + Math.random() * 8);
+            }
+            if (beatIdx === 3 && Math.random() < 0.5) playWindGust(3.5, 0.035);
+            delayMs = 980;
+            beatIdx = (beatIdx + 1) % 4;
+            if (beatIdx === 0) chordIdx++;
+        } else if (musicStyle === 'box') {
+            const octave = chord.map((f) => f * 2);
+            const note = octave[beatIdx % octave.length];
+            playTone(note, 1.9, 0.11, 'sine', 0.008);
+            playTone(note * 2, 0.7, 0.03, 'sine', 0.005, 5);
+            if (beatIdx === 0 && Math.random() < 0.65) {
+                playTone(chord[0], 2.8, 0.08, 'sine', 0.05);
+            }
+            delayMs = 740;
+            beatIdx = (beatIdx + 1) % 6;
+            if (beatIdx === 0) chordIdx++;
+        } else {
+            // Noční ambient
+            if (beatIdx === 0) {
+                chord.forEach((f, i) => playTone(f * 0.5, 6.2, i === 0 ? 0.18 : 0.09, 'triangle', 1.2, (i - 1.5) * 4));
+                playWindGust(5.5, 0.06);
+                chordIdx++;
+            } else {
+                const n = MELODY[Math.floor(Math.random() * MELODY.length)];
+                playTone(n * 0.5, 4.0, 0.09, 'sine', 0.25);
+            }
+            delayMs = 2900;
+            beatIdx = (beatIdx + 1) % 2;
+        }
+        musicTimer = setTimeout(scheduleMusicStep, delayMs);
+    }
+
+    function startMusic() {
+        if (!musicEnabled || !ensureAudio()) return;
+        stopMusicLoop();
+        musicPlaying = true;
+        if (musicStyle.startsWith('bagpipes')) {
+            pipeNoteIdx = 0;
+            pipePrevNote = null;
+            startPipes();
+            schedulePipeNote();
+        } else {
+            scheduleMusicStep();
+        }
+        $('musicToggleBtn').textContent = '🔊 Hudba: ZAP';
+    }
+    function stopMusicLoop() {
+        musicPlaying = false;
+        clearTimeout(musicTimer);
+        musicTimer = null;
+        stopPipes();
+    }
+
+    function toggleMusic() {
+        musicEnabled = !musicEnabled;
+        if (musicEnabled) {
+            startMusic();
+        } else {
+            stopMusicLoop();
+            $('musicToggleBtn').textContent = '🔇 Hudba: VYP';
+        }
+    }
+
+    $('musicToggleBtn').addEventListener('click', toggleMusic);
+    $('musicStyle').addEventListener('change', (e) => {
+        musicStyle = e.target.value;
+        beatIdx = 0;
+        pipeNoteIdx = 0;
+        pipePrevNote = null;
+        if (musicEnabled && started) startMusic();
+    });
+    $('musicVol').addEventListener('input', (e) => {
+        if (masterGain && audioCtx) {
+            masterGain.gain.setTargetAtTime((Number(e.target.value) / 100) * 0.45, audioCtx.currentTime, 0.05);
+        }
+    });
+
+    // === HERNÍ STAV A TEXTY ===
+    const canvas = $('godotCanvas'), ctx = canvas.getContext('2d');
+    const GROUND_Y = 310, TREE_X = 225, ROCK_X = 530;
+
+    let started = false, selectedChar = null;
+    let sessionSec = 0, cycleTime = 12; // 0..115 s (den -> západ -> noc -> úsvit)
+    let boyCooldown = 62;
+    let companionTimer = 8;
+    let saveTick = 0;
+    let toastTimer = null;
+    let fadeAlpha = 0, fadeDir = 0;
+    let paceActive = 0;
+
+    const chars = {
+        estragon: {
+            x: 528, y: GROUND_Y, facing: -1, hat: '#2c2530', coat: '#4b4554', shirt: '#cfc7be',
+            height: 60, pose: 'stand', poseTimer: 0, bubble: '', bubbleTimer: 0, walkPhase: 0, bootsOff: false
+        },
+        vladimir: {
+            x: 345, y: GROUND_Y, facing: 1, hat: '#1f232c', coat: '#333b4a', shirt: '#d7dce5',
+            height: 68, pose: 'stand', poseTimer: 0, bubble: '', bubbleTimer: 0, walkPhase: 0, bootsOff: false
+        }
+    };
+    const boy = { active: false, x: 840, state: 'in', waitTimer: 0, bubble: '', walkPhase: 0 };
+
+    const stars = Array.from({ length: 42 }, (_, i) => ({
+        x: ((i * 197 + 43) % 790) + 5,
+        y: ((i * 73 + 19) % 190) + 12,
+        s: (i % 3 === 0) ? 2 : 1,
+        p: i * 0.8
+    }));
+    const leaves = [];
+    const keys = { left: false, right: false };
+
+    const ESTRAGON_LINES = [
+        'Nic se neděje. Nikdo nepřichází.',
+        'Ty boty mě jednou zabijou.',
+        'Nemáš ještě jednu mrkev?',
+        'Půjdem?',
+        'Já už si fakt nevzpomínám.',
+        'Co kdybychom se šli radši prospat?',
+        'Hele, nešel někdo tam vzadu?'
+    ];
+    const VLADIMIR_LINES = [
+        'Říkal u stromu. Tenhle strom to bude.',
+        'Možná jsme přišli ve špatný den.',
+        'Čas nějak zvláštně stojí.',
+        'Byla to sobota, nebo neděle?',
+        'Už se stmívá. Asi by měl dorazit.',
+        'Dneska to vypadá nadějně.',
+        'Pořád lepší čekat tady než nikde.'
+    ];
+    const GODOT_ECHO = ['Godote!', 'Halo, pane Godote!', 'Už jsme tady!', 'Dneska večer, že?'];
+
+    const MILESTONES = [
+        { sec: 30, id: 'm30', label: 'Milník: 30 sekund trpělivosti' },
+        { sec: 120, id: 'm120', label: 'Milník: 2 minuty marného čekání' },
+        { sec: 300, id: 'm300', label: 'Milník: 5 minut čisté absurdity' },
+        { sec: 600, id: 'm600', label: 'Milník: 10 minut (Godot stále nikde)' }
+    ];
+
+    function fmtTime(s) {
+        const t = Math.max(0, Math.floor(s));
+        const m = Math.floor(t / 60), sec = t % 60;
+        const h = Math.floor(m / 60);
+        if (h > 0) return `${h}:${String(m % 60).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+        return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+    }
+    function showToast(txt) {
+        const t = $('toast');
+        t.textContent = txt;
+        t.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove('show'), 3600);
+    }
+    function setLog(txt) { $('eventLog').textContent = txt; }
+    function say(who, text, dur = 3.8) {
+        who.bubble = text;
+        who.bubbleTimer = dur;
+    }
+    function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    function updateHUD() {
+        $('hudChar').textContent = selectedChar ? (selectedChar === 'estragon' ? 'Estragon' : 'Vladimír') : '–';
+        $('hudDay').textContent = String(save.day);
+        $('hudTime').textContent = fmtTime(sessionSec);
+        $('hudTotal').textContent = fmtTime(save.totalSec);
+    }
+
+    function buildActions() {
+        const bar = $('actionBar');
+        bar.innerHTML = '';
+
+        const makeMove = (id, label, dir) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'act-btn move';
+            b.id = id;
+            b.textContent = label;
+            b.addEventListener('pointerdown', (e) => { e.preventDefault(); keys[dir] = true; });
+            ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => b.addEventListener(ev, () => { keys[dir] = false; }));
+            return b;
+        };
+        const makeAct = (label, fn, alt = false) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'act-btn' + (alt ? ' alt' : '');
+            b.textContent = label;
+            b.addEventListener('click', () => { ensureAudio(); fn(); });
+            return b;
+        };
+
+        bar.appendChild(makeMove('btnLeft', '◀', 'left'));
+        const me = chars[selectedChar], other = chars[selectedChar === 'estragon' ? 'vladimir' : 'estragon'];
+
+        if (selectedChar === 'estragon') {
+            bar.appendChild(makeAct('🥾 Zout / obout botu', () => {
+                me.bootsOff = !me.bootsOff;
+                me.pose = 'boot'; me.poseTimer = 2.2;
+                say(me, me.bootsOff ? 'Konečně venku. Nic v ní nebylo.' : 'Zase ji musím obout.');
+                setLog(me.bootsOff ? 'Estragon si zul botu a zírá dovnitř.' : 'Estragon se znovu trápí s botou.');
+                playSfx('step');
+            }));
+            bar.appendChild(makeAct('🥕 Sníst mrkev', () => {
+                me.pose = 'carrot'; me.poseTimer = 2.2;
+                say(me, 'Není to nejlepší mrkev, ale jde to.');
+                say(other, 'Aspoň mi kousek nech.', 2.6);
+                setLog('Chroupe mrkev uprostřed ničeho.');
+                playSfx('step');
+            }));
+            bar.appendChild(makeAct('😴 Zdřímnout si', () => {
+                me.pose = 'sleep'; me.poseTimer = 3.2;
+                me.x = ROCK_X;
+                cycleTime = (cycleTime + 9) % 115;
+                say(me, 'Zzz… zdá se mi, že nepřišel.');
+                setLog('Estragon se opřel o kámen a čas o kousek poskočil.');
+                playSfx('hum');
+            }));
+        } else {
+            bar.appendChild(makeAct('🎩 Prohlédnout buřinku', () => {
+                me.pose = 'hat'; me.poseTimer = 2.2;
+                say(me, 'Něco mě tam tlačí. Asi myšlenka.');
+                setLog('Vladimír si sundal buřinku a důkladně ji proklepal.');
+                playSfx('step');
+            }));
+            bar.appendChild(makeAct('🚶 Přejít sem a tam', () => {
+                paceActive = 3.2;
+                say(me, 'Když chodím, vypadá to, že něco dělám.');
+                setLog('Vladimír nervózně rázuje po cestě.');
+                playSfx('step');
+            }));
+            bar.appendChild(makeAct('🎶 Zazpívat popěvek', () => {
+                me.pose = 'sing'; me.poseTimer = 2.5;
+                say(me, '♪ Šel pes do kuchyně… ♪');
+                say(other, 'Prosím, ne zase tuhle.', 2.8);
+                setLog('Vladimír tiše prozpěvuje starou píseň.');
+                playSfx('hum');
+            }));
+        }
+
+        bar.appendChild(makeAct('📢 Zavolat Godota', () => {
+            me.pose = 'call'; me.poseTimer = 1.6;
+            say(me, pick(GODOT_ECHO));
+            setLog('Ozvalo se jen ticho a slabý vítr.');
+            playSfx('call');
+            setTimeout(() => {
+                if (!boy.active && started) say(other, 'Ticho. Ani ptáček.', 2.6);
+            }, 1300);
+        }, true));
+
+        bar.appendChild(makeAct('❓ „Půjdem?“', () => {
+            say(me, 'Půjdem?', 2.2);
+            setLog('Navrhuješ odchod…');
+            setTimeout(() => {
+                if (!started) return;
+                say(other, 'Tak jdem.', 2.5);
+                setLog('(Ani jeden z nich se nepohne.)');
+            }, 900);
+        }, true));
+
+        bar.appendChild(makeAct('🌳 Podívat se na strom', () => {
+            const hasLeaves = save.day >= 2;
+            say(me, hasLeaves ? 'Včera byl holý. Dneska má lístky!' : 'Pořád jen suchá větev…');
+            setLog(hasLeaves ? 'Na stromě přibylo pár zelených lístků.' : 'Strom vypadá stejně beznadějně jako před minutou.');
+            leaves.push({ x: TREE_X + (Math.random() * 50 - 25), y: 155, vy: 18 + Math.random() * 12, vx: -12 });
+            playSfx('step');
+        }, true));
+
+        bar.appendChild(makeMove('btnRight', '▶', 'right'));
+    }
+
+    function selectCharacter(id) {
+        selectedChar = id;
+        started = true;
+        $('selectOverlay').classList.add('hidden');
+        buildActions();
+        updateHUD();
+        startMusic();
+        const me = chars[id];
+        say(me, id === 'estragon' ? 'Už zase čekáme.' : 'Tak začneme znovu.', 3.2);
+        setLog(`Hraješ za ${id === 'estragon' ? 'Estragona' : 'Vladimíra'}. Godot zatím nejde.`);
+    }
+
+    $('pickEstragon').addEventListener('click', () => selectCharacter('estragon'));
+    $('pickVladimir').addEventListener('click', () => selectCharacter('vladimir'));
+    $('switchCharBtn').addEventListener('click', () => {
+        keys.left = keys.right = false;
+        $('selectOverlay').classList.remove('hidden');
+    });
+    $('resetSaveBtn').addEventListener('click', () => {
+        save = { totalSec: 0, day: 1, milestones: [] };
+        sessionSec = 0; cycleTime = 12; boyCooldown = 62;
+        boy.active = false;
+        writeSave(); updateHUD();
+        showToast('Čekání resetováno. Zpátky na Den 1.');
+        setLog('Všechno se vrátilo na začátek. Jako vždy.');
+    });
+
+    window.addEventListener('keydown', (e) => {
+        if (!started || gamesMenu.classList.contains('open')) return;
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+        if (e.code === 'KeyM') toggleMusic();
+    });
+    window.addEventListener('keyup', (e) => {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    });
+    window.addEventListener('blur', () => { keys.left = keys.right = false; });
+
+    // === KRESLENÍ SCÉNY ===
+    function lerpColor(a, b, t) {
+        const c = (i) => Math.round(a[i] + (b[i] - a[i]) * t);
+        return `rgb(${c(0)}, ${c(1)}, ${c(2)})`;
+    }
+
+    function drawSky(cycle) {
+        // 0..0.4 odpoledne -> 0.4..0.6 západ -> 0.6..0.9 noc -> 0.9..1 úsvit
+        const dayTop = [92, 118, 152], dayBot = [212, 186, 158];
+        const duskTop = [58, 44, 88], duskBot = [214, 118, 86];
+        const nightTop = [14, 16, 36], nightBot = [40, 36, 72];
+        let top, bot, nightAmt = 0;
+
+        if (cycle < 0.38) {
+            top = lerpColor(dayTop, dayTop, 0); bot = lerpColor(dayBot, dayBot, 0);
+        } else if (cycle < 0.56) {
+            const t = (cycle - 0.38) / 0.18;
+            top = lerpColor(dayTop, duskTop, t); bot = lerpColor(dayBot, duskBot, t);
+            nightAmt = t * 0.4;
+        } else if (cycle < 0.72) {
+            const t = (cycle - 0.56) / 0.16;
+            top = lerpColor(duskTop, nightTop, t); bot = lerpColor(duskBot, nightBot, t);
+            nightAmt = 0.4 + t * 0.6;
+        } else if (cycle < 0.92) {
+            top = lerpColor(nightTop, nightTop, 0); bot = lerpColor(nightBot, nightBot, 0);
+            nightAmt = 1;
+        } else {
+            const t = (cycle - 0.92) / 0.08;
+            top = lerpColor(nightTop, dayTop, t); bot = lerpColor(nightBot, dayBot, t);
+            nightAmt = 1 - t;
+        }
+
+        const grad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+        grad.addColorStop(0, top);
+        grad.addColorStop(1, bot);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, GROUND_Y);
+
+        // Hvězdy v noci
+        if (nightAmt > 0.1) {
+            const now = performance.now() / 1000;
+            for (const s of stars) {
+                const tw = 0.5 + 0.5 * Math.sin(now * 2 + s.p);
+                ctx.fillStyle = `rgba(255, 248, 220, ${(nightAmt * tw).toFixed(2)})`;
+                ctx.fillRect(s.x, s.y, s.s, s.s);
+            }
+        }
+
+        // Slunce / Měsíc
+        if (cycle < 0.62) {
+            const p = cycle / 0.62;
+            const sx = 120 + p * 560;
+            const sy = 105 + Math.pow(p - 0.35, 2) * 320;
+            ctx.fillStyle = cycle > 0.42 ? '#ff9e64' : '#ffe9a6';
+            ctx.beginPath(); ctx.arc(sx, sy, 24, 0, Math.PI * 2); ctx.fill();
+        } else {
+            const p = (cycle - 0.62) / 0.38;
+            const mx = 660 - p * 460;
+            const my = 200 - Math.sin(p * Math.PI) * 115;
+            ctx.fillStyle = '#f4f0dc';
+            ctx.beginPath(); ctx.arc(mx, my, 22, 0, Math.PI * 2); ctx.fill();
+        }
+    }
+
+    function drawLandscape(t) {
+        // Vzdálené kopce
+        ctx.fillStyle = '#2d2538';
+        ctx.beginPath();
+        ctx.moveTo(0, GROUND_Y);
+        for (let x = 0; x <= 800; x += 40) {
+            ctx.lineTo(x, 265 + Math.sin(x * 0.011) * 18 + Math.cos(x * 0.023) * 8);
+        }
+        ctx.lineTo(800, GROUND_Y);
+        ctx.closePath();
+        ctx.fill();
+
+        // Zem a cesta
+        ctx.fillStyle = '#3b2f2f';
+        ctx.fillRect(0, GROUND_Y, 800, 110);
+        ctx.fillStyle = '#5c4b3b';
+        ctx.fillRect(0, GROUND_Y + 6, 800, 32);
+        ctx.fillStyle = '#47392e';
+        for (let x = 20; x < 800; x += 72) ctx.fillRect(x, GROUND_Y + 14, 24, 4);
+
+        // Osamělý strom
+        ctx.fillStyle = '#291c18';
+        ctx.fillRect(TREE_X - 9, 180, 18, GROUND_Y - 178);
+        ctx.strokeStyle = '#291c18';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(TREE_X, 200); ctx.lineTo(TREE_X - 42, 160);
+        ctx.moveTo(TREE_X, 190); ctx.lineTo(TREE_X + 38, 146);
+        ctx.moveTo(TREE_X + 18, 168); ctx.lineTo(TREE_X + 54, 152);
+        ctx.moveTo(TREE_X - 24, 178); ctx.lineTo(TREE_X - 58, 172);
+        ctx.stroke();
+
+        // Od 2. dne pár lístků (jako ve 2. dějství)
+        if (save.day >= 2) {
+            const sway = Math.sin(t * 2.2) * 2;
+            const pts = [[-40, 158], [-55, 168], [36, 144], [52, 149], [16, 162], [-18, 170]];
+            const count = Math.min(pts.length, save.day + 1);
+            ctx.fillStyle = '#5da85c';
+            for (let i = 0; i < count; i++) {
+                ctx.beginPath();
+                ctx.arc(TREE_X + pts[i][0] + sway, pts[i][1], 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Padající lístky
+        ctx.fillStyle = '#6fb862';
+        for (const l of leaves) ctx.fillRect(l.x, l.y, 5, 3);
+
+        // Kámen na sezení
+        ctx.fillStyle = '#625e66';
+        ctx.fillRect(ROCK_X - 26, GROUND_Y - 14, 52, 18);
+        ctx.fillStyle = '#7e7982';
+        ctx.fillRect(ROCK_X - 20, GROUND_Y - 18, 40, 6);
+
+        // Rozcestník
+        ctx.fillStyle = '#3b2b22';
+        ctx.fillRect(686, GROUND_Y - 46, 6, 48);
+        ctx.fillStyle = '#8b6f4e';
+        ctx.fillRect(664, GROUND_Y - 42, 48, 13);
+        ctx.fillStyle = '#1b110d';
+        ctx.font = 'bold 9px Courier New, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('NIKAM', 688, GROUND_Y - 33);
+    }
+
+    function drawCharacter(c, name, isPlayer, t) {
+        const px = Math.round(c.x);
+        const sitting = c.pose === 'sleep';
+        const py = Math.round(c.y) - (sitting ? -4 : 0);
+        const h = c.height;
+        const bob = Math.abs(Math.sin(c.walkPhase)) * 3;
+
+        // Stín
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.fillRect(px - 15, GROUND_Y + 4, 30, 6);
+
+        // Značka aktivního hráče
+        if (isPlayer) {
+            ctx.fillStyle = '#ffd166';
+            ctx.beginPath();
+            ctx.moveTo(px - 5, py - h - 22 + Math.sin(t * 4) * 2);
+            ctx.lineTo(px + 5, py - h - 22 + Math.sin(t * 4) * 2);
+            ctx.lineTo(px, py - h - 15 + Math.sin(t * 4) * 2);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // Nohy a boty
+        ctx.fillStyle = '#1b1921';
+        if (sitting) {
+            ctx.fillRect(px - 12, py - 12, 24, 9);
+        } else {
+            ctx.fillRect(px - 8, py - 16, 6, 16);
+            ctx.fillRect(px + 2, py - 16, 6, 16);
+        }
+        // Boty (u Estragona případně jedna vyzutá vedle)
+        ctx.fillStyle = '#3a261e';
+        if (c.bootsOff) {
+            ctx.fillRect(px - 10, py - 4, 9, 6);
+            ctx.fillRect(px + 18, GROUND_Y - 4, 11, 7);
+        } else {
+            ctx.fillRect(px - 10, py - 4, 9, 6);
+            ctx.fillRect(px + 1, py - 4, 9, 6);
+        }
+
+        // Kabát
+        ctx.fillStyle = c.coat;
+        ctx.fillRect(px - 12, py - h + 20 + bob, 24, h - 34);
+        ctx.fillStyle = c.shirt;
+        ctx.fillRect(px - 3, py - h + 20 + bob, 6, 12);
+
+        // Hlava
+        ctx.fillStyle = '#ecc8a8';
+        ctx.fillRect(px - 8, py - h + 4 + bob, 16, 16);
+        ctx.fillStyle = '#111';
+        const eyeOff = c.facing > 0 ? 2 : -2;
+        ctx.fillRect(px - 4 + eyeOff, py - h + 10 + bob, 2, 2);
+        ctx.fillRect(px + 2 + eyeOff, py - h + 10 + bob, 2, 2);
+
+        // Mrkev při akci
+        if (c.pose === 'carrot') {
+            ctx.fillStyle = '#f97316';
+            ctx.fillRect(px + c.facing * 9, py - h + 14, c.facing * 12, 5);
+            ctx.fillStyle = '#4ade80';
+            ctx.fillRect(px + c.facing * 20, py - h + 12, 4, 5);
+        }
+
+        // Buřinka (u Vladimíra se při prohlížení zvedne)
+        const hatLift = c.pose === 'hat' ? 12 : 0;
+        ctx.fillStyle = c.hat;
+        ctx.fillRect(px - 13, py - h + 2 + bob - hatLift, 26, 4);
+        ctx.fillRect(px - 8, py - h - 7 + bob - hatLift, 16, 9);
+
+        // Jméno dole
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.font = 'bold 10px Courier New, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(name, px, GROUND_Y + 22);
+    }
+
+    function drawBoy() {
+        if (!boy.active) return;
+        const px = Math.round(boy.x), py = GROUND_Y;
+        const bob = Math.abs(Math.sin(boy.walkPhase)) * 2;
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.fillRect(px - 10, py + 4, 20, 5);
+        ctx.fillStyle = '#1f2937';
+        ctx.fillRect(px - 5, py - 12, 4, 12);
+        ctx.fillRect(px + 1, py - 12, 4, 12);
+        ctx.fillStyle = '#6b4f3a';
+        ctx.fillRect(px - 8, py - 30 + bob, 16, 18);
+        ctx.fillStyle = '#f0cfa8';
+        ctx.fillRect(px - 6, py - 42 + bob, 12, 12);
+        ctx.fillStyle = '#111';
+        ctx.fillRect(px - 4, py - 37 + bob, 2, 2);
+        ctx.fillStyle = '#8b5e3c';
+        ctx.fillRect(px - 8, py - 46 + bob, 16, 5);
+        if (boy.bubble) drawBubble(px, py - 56, boy.bubble);
+    }
+
+    function drawBubble(x, y, text) {
+        ctx.font = 'bold 12px Courier New, monospace';
+        const words = text.split(' ');
+        const lines = [];
+        let cur = '';
+        for (const w of words) {
+            const test = cur ? cur + ' ' + w : w;
+            if (ctx.measureText(test).width > 220 && cur) { lines.push(cur); cur = w; }
+            else cur = test;
+        }
+        if (cur) lines.push(cur);
+
+        const maxW = Math.max(...lines.map((l) => ctx.measureText(l).width));
+        const bw = Math.min(248, maxW + 18);
+        const bh = lines.length * 16 + 12;
+        const bx = Math.max(10, Math.min(canvas.width - bw - 10, x - bw / 2));
+        const by = Math.max(10, y - bh);
+
+        ctx.fillStyle = '#f8f5ec';
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeStyle = '#1a1224';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bx, by, bw, bh);
+
+        ctx.fillStyle = '#16101e';
+        ctx.textAlign = 'center';
+        lines.forEach((l, i) => ctx.fillText(l, bx + bw / 2, by + 18 + i * 16));
+    }
+
+    // === HLAVNÍ SMYČKA ===
+    let lastTs = performance.now();
+    function loop(ts) {
+        const dt = Math.min((ts - lastTs) / 1000, 0.1);
+        lastTs = ts;
+        const t = ts / 1000;
+
+        if (started && !gamesMenu.classList.contains('open')) {
+            sessionSec += dt;
+            save.totalSec += dt;
+            cycleTime = (cycleTime + dt) % 115;
+
+            saveTick += dt;
+            if (saveTick >= 1) {
+                saveTick = 0;
+                updateHUD();
+                writeSave();
+                for (const m of MILESTONES) {
+                    if (save.totalSec >= m.sec && !save.milestones.includes(m.id)) {
+                        save.milestones.push(m.id);
+                        showToast(m.label);
+                        writeSave();
+                    }
+                }
+            }
+
+            // Pohyb aktivní postavy
+            const me = chars[selectedChar];
+            const other = chars[selectedChar === 'estragon' ? 'vladimir' : 'estragon'];
+            let moveDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+            if (paceActive > 0) {
+                paceActive -= dt;
+                moveDir = Math.sin(t * 3.5) > 0 ? 1 : -1;
+            }
+            if (moveDir !== 0 && me.pose !== 'sleep') {
+                me.x = Math.max(70, Math.min(730, me.x + moveDir * 125 * dt));
+                me.facing = moveDir;
+                me.walkPhase += dt * 11;
+            } else {
+                me.walkPhase = 0;
+            }
+            me.facing = other.x > me.x && moveDir === 0 ? 1 : (moveDir !== 0 ? moveDir : me.facing);
+            other.facing = me.x >= other.x ? 1 : -1;
+
+            // Doby póz a bublin
+            for (const c of [chars.estragon, chars.vladimir]) {
+                if (c.poseTimer > 0) { c.poseTimer -= dt; if (c.poseTimer <= 0) c.pose = 'stand'; }
+                if (c.bubbleTimer > 0) { c.bubbleTimer -= dt; if (c.bubbleTimer <= 0) c.bubble = ''; }
+            }
+
+            // Náhodné hlášky společníka
+            companionTimer -= dt;
+            if (companionTimer <= 0 && !boy.active) {
+                companionTimer = 11 + Math.random() * 8;
+                const lines = selectedChar === 'estragon' ? VLADIMIR_LINES : ESTRAGON_LINES;
+                if (!other.bubble) say(other, pick(lines), 3.6);
+            }
+
+            // Příchod Posla (Chlapec)
+            if (!boy.active) {
+                boyCooldown -= dt;
+                if (boyCooldown <= 0) {
+                    boy.active = true;
+                    boy.x = 835;
+                    boy.state = 'in';
+                    boy.bubble = '';
+                    playSfx('boy');
+                    setLog('Odněkud z dálky přichází chlapec…');
+                }
+            } else {
+                if (boy.state === 'in') {
+                    boy.x -= 95 * dt;
+                    boy.walkPhase += dt * 10;
+                    if (boy.x <= 630) {
+                        boy.state = 'talk';
+                        boy.waitTimer = 4.4;
+                        boy.bubble = 'Pan Godot vzkazuje, že dnes večer určitě nepřijde, ale zítra zcela jistě.';
+                        setLog('Chlapec předal vzkaz.');
+                    }
+                } else if (boy.state === 'talk') {
+                    boy.walkPhase = 0;
+                    boy.waitTimer -= dt;
+                    if (boy.waitTimer <= 0) {
+                        boy.state = 'out';
+                        boy.bubble = '';
+                        say(me, 'Jako vždycky…', 3.0);
+                    }
+                } else if (boy.state === 'out') {
+                    boy.x += 110 * dt;
+                    boy.walkPhase += dt * 11;
+                    if (boy.x > 845) {
+                        boy.active = false;
+                        boyCooldown = 68;
+                        fadeDir = 1;
+                    }
+                }
+            }
+
+            // Přechod na další den po odchodu chlapce
+            if (fadeDir === 1) {
+                fadeAlpha = Math.min(1, fadeAlpha + dt * 1.1);
+                if (fadeAlpha >= 1) {
+                    save.day += 1;
+                    cycleTime = 10;
+                    fadeDir = -1;
+                    writeSave();
+                    updateHUD();
+                    showToast(`Začíná Den ${save.day}. Třeba dneska.`);
+                    setLog(`Ráno dne ${save.day}. Strom vypadá zase o kousek jinak.`);
+                }
+            } else if (fadeDir === -1) {
+                fadeAlpha = Math.max(0, fadeAlpha - dt * 0.9);
+                if (fadeAlpha <= 0) fadeDir = 0;
+            }
+        }
+
+        // Padající lístky
+        for (let i = leaves.length - 1; i >= 0; i--) {
+            leaves[i].x += (leaves[i].vx + Math.sin(t * 3 + i) * 14) * dt;
+            leaves[i].y += leaves[i].vy * dt;
+            if (leaves[i].y > GROUND_Y + 8) leaves.splice(i, 1);
+        }
+
+        // Render
+        drawSky(cycleTime / 115);
+        drawLandscape(t);
+        drawCharacter(chars.estragon, 'Estragon', selectedChar === 'estragon', t);
+        drawCharacter(chars.vladimir, 'Vladimír', selectedChar === 'vladimir', t);
+        drawBoy();
+
+        if (chars.estragon.bubble) drawBubble(chars.estragon.x, chars.estragon.y - 84, chars.estragon.bubble);
+        if (chars.vladimir.bubble) drawBubble(chars.vladimir.x, chars.vladimir.y - 92, chars.vladimir.bubble);
+
+        if (fadeAlpha > 0) {
+            ctx.fillStyle = `rgba(10, 8, 18, ${fadeAlpha.toFixed(2)})`;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        requestAnimationFrame(loop);
+    }
+
+    updateHUD();
+    requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
